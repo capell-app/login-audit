@@ -7,6 +7,7 @@ namespace Capell\LoginAudit\Providers;
 use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Support\Notifications\AdminNotificationGroupRegistry;
+use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction;
@@ -20,6 +21,7 @@ use Capell\LoginAudit\Observers\LoginAuditObserver;
 use Capell\LoginAudit\Observers\ProcessCreatedLoginAuditObserver;
 use Capell\LoginAudit\Policies\LoginAuditPolicy;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
@@ -49,6 +51,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
             ]);
     }
 
+    #[Override]
     public function registeringPackage(): void
     {
         parent::registeringPackage();
@@ -166,7 +169,8 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
                 }
 
                 return method_exists($user, 'hasRole')
-                    && $user->hasRole(config('capell.roles.super_admin', 'super_admin'));
+                    && $user instanceof Authenticatable
+                    && SiteScope::isGlobalActor($user);
             })
             ->values();
     }
@@ -236,6 +240,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
         if (is_array($listeners) && $listeners !== []) {
             Config::set('authentication-log.listeners', $listeners);
         }
+
         Config::set('authentication-log.notifications', config('login-audit.notifications', []));
         Config::set('authentication-log.suspicious', config('login-audit.suspicious', []));
         Config::set('authentication-log.purge', config('login-audit.purge', 365));
