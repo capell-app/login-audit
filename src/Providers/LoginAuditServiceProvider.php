@@ -241,9 +241,28 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
             Config::set('authentication-log.listeners', $listeners);
         }
 
-        Config::set('authentication-log.notifications', config('login-audit.notifications', []));
-        Config::set('authentication-log.suspicious', config('login-audit.suspicious', []));
-        Config::set('authentication-log.purge', config('login-audit.purge', 365));
-        Config::set('authentication-log.behind_cdn', config('login-audit.behind_cdn', false));
+        // Same trap for the remaining keys: the pre-merge sync wrote [] over the
+        // vendor notification defaults, so `notifications.new-device.enabled`
+        // resolved to null and no NewDevice notification was ever sent unless
+        // the package was installed and its settings sync ran afterwards.
+        $notifications = config('login-audit.notifications');
+
+        if (is_array($notifications) && $notifications !== []) {
+            Config::set('authentication-log.notifications', $notifications);
+        }
+
+        $suspicious = config('login-audit.suspicious');
+
+        if (is_array($suspicious) && $suspicious !== []) {
+            Config::set('authentication-log.suspicious', $suspicious);
+        }
+
+        if (config()->has('login-audit.purge')) {
+            Config::set('authentication-log.purge', config('login-audit.purge'));
+        }
+
+        if (config()->has('login-audit.behind_cdn')) {
+            Config::set('authentication-log.behind_cdn', config('login-audit.behind_cdn'));
+        }
     }
 }
