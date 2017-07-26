@@ -116,7 +116,10 @@ it('requires global administration and explicit login audit permission for resou
 });
 
 it('neutralizes spreadsheet formula prefixes in login audit csv exports', function (): void {
+    $user = User::factory()->create(['name' => " \t=1+1"]);
     LoginAudit::factory()->create([
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
         'user_agent' => '=HYPERLINK("https://attacker.test")',
         'suspicious_reason' => "\t+cmd|' /C calc'!A0",
     ]);
@@ -125,6 +128,7 @@ it('neutralizes spreadsheet formula prefixes in login audit csv exports', functi
 
     expect($csv)
         ->toContain("'=HYPERLINK")
+        ->toContain("' \t=1+1")
         ->toContain("'\t+cmd")
         ->not->toContain(',=HYPERLINK');
 });

@@ -26,7 +26,7 @@ final class BuildLoginAuditsCsvAction
             return '';
         }
 
-        fputcsv($stream, [
+        fputcsv($stream, array_map(self::csvValue(...), [
             'id',
             'authenticatable_type',
             'authenticatable_id',
@@ -43,29 +43,29 @@ final class BuildLoginAuditsCsvAction
             'cleared_by_user',
             'is_suspicious',
             'suspicious_reason',
-        ]);
+        ]), escape: '');
 
         $this->query($authenticatable)
             ->cursor()
             ->each(static function (LoginAudit $loginAudit) use ($stream): void {
-                fputcsv($stream, [
-                    self::csvValue($loginAudit->getKey()),
-                    self::csvValue($loginAudit->authenticatable_type),
-                    self::csvValue($loginAudit->authenticatable_id),
+                fputcsv($stream, array_map(self::csvValue(...), [
+                    $loginAudit->id,
+                    $loginAudit->authenticatable_type,
+                    $loginAudit->authenticatable_id,
                     self::authenticatableName($loginAudit),
                     $loginAudit->login_successful ? '1' : '0',
-                    self::csvValue($loginAudit->ip_address_hash),
-                    self::csvValue($loginAudit->user_agent),
-                    self::csvValue($loginAudit->getAttribute('device_name')),
-                    $loginAudit->getAttribute('is_trusted') ? '1' : '0',
+                    $loginAudit->ip_address_hash,
+                    $loginAudit->user_agent,
+                    $loginAudit->device_name,
+                    $loginAudit->is_trusted ? '1' : '0',
                     $loginAudit->login_at?->toISOString(),
                     $loginAudit->last_activity_at?->toISOString(),
                     $loginAudit->last_seen_at?->toISOString(),
                     $loginAudit->logout_at?->toISOString(),
                     $loginAudit->cleared_by_user ? '1' : '0',
-                    $loginAudit->getAttribute('is_suspicious') ? '1' : '0',
-                    self::csvValue($loginAudit->getAttribute('suspicious_reason')),
-                ]);
+                    $loginAudit->is_suspicious ? '1' : '0',
+                    $loginAudit->suspicious_reason,
+                ]), escape: '');
             });
 
         rewind($stream);
@@ -89,17 +89,10 @@ final class BuildLoginAuditsCsvAction
         return is_scalar($name) ? (string) $name : '';
     }
 
-    private static function csvValue(mixed $value): bool|float|int|string|null
+    private static function csvValue(string|int|float|bool|null $value): string|int|float|bool|null
     {
-        if (! is_scalar($value) && $value !== null) {
-            return null;
-        }
-
-        if (! is_string($value)) {
-            return $value;
-        }
-
-        return preg_match('/^[\x00-\x20]*[=+\-@]/u', $value) === 1
+        // Encode only at the spreadsheet boundary; retain scalar numbers and storage values.
+        return is_string($value) && preg_match('/^(?:[\x00-\x20]*[=+\-@]|[\x00-\x1f])/', $value) === 1
             ? "'" . $value
             : $value;
     }
