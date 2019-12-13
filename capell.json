@@ -9,7 +9,7 @@
     "description": "Login Audit gives Capell operators a detailed record of who accessed the admin and storefront, when, from which IP and device, and whether each attempt succeeded. A dedicated Filament resource, dashboard widget, and per-user access summary make it easy to spot unusual activity and respond to incidents, while configurable retention keeps the log lean and aligned with your data-protection policy. IP capture can be disabled or resolved through your CDN (Cloudflare and similar), and admin review surfaces are read-only while retention, privacy, and activity-tracking workflows can update or remove stored records. Built on the battle-tested Laravel authentication-log foundation and wired into Capell's settings, permissions, and Diagnostics.",
     "product": {
         "group": "Capell Security & Compliance",
-        "tier": "free",
+        "tier": "premium",
         "bundle": "security-compliance"
     },
     "namespace": "Capell\\LoginAudit",
@@ -160,7 +160,7 @@
         }
     ],
     "commercial": {
-        "proposedLicense": "free",
+        "proposedLicense": "paid",
         "requestedCertification": "first-party",
         "supportPolicy": "priority",
         "privateDocsRequested": true

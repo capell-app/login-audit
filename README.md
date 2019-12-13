@@ -15,7 +15,7 @@ Evidence: [`src/Actions/DetectSuspiciousLoginAction.php`](src/Actions/DetectSusp
 Status details:
 
 - Status: Available
-- Tier: free
+- Tier: premium
 - Bundle: security-compliance
 - Composer package: `capell-app/login-audit`
 - Namespace: `Capell\LoginAudit`
