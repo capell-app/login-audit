@@ -2,30 +2,41 @@
 
 declare(strict_types=1);
 
-namespace Capell\AuthenticationLog\Providers;
+namespace Capell\LoginAudit\Providers;
 
 use Capell\Admin\Contracts\DashboardSettingsContributor;
 use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
+use Capell\Admin\Contracts\Extenders\UserSchemaExtender;
 use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Enums\DashboardEnum;
 use Capell\Admin\Facades\CapellAdmin;
-use Capell\AuthenticationLog\Actions\ApplyAuthenticationLogSettingsAction;
-use Capell\AuthenticationLog\Filament\Extenders\AuthenticationLogAdminPanelExtender;
-use Capell\AuthenticationLog\Filament\Resources\AuthenticationLogs\AuthenticationLogResource;
-use Capell\AuthenticationLog\Filament\Settings\Contributors\AuthenticationLogDashboardSettingsContributor;
-use Capell\AuthenticationLog\Filament\Widgets\AuthenticationLogsWidget;
+use Capell\Admin\Support\Bridges\AdminBridgeRegistrar;
 use Capell\Core\Facades\CapellCore;
+use Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction;
+use Capell\LoginAudit\Bridges\LoginAuditAdminBridge;
+use Capell\LoginAudit\Extenders\LoginAuditUserSchemaExtender;
+use Capell\LoginAudit\Filament\Extenders\LoginAuditAdminPanelExtender;
+use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
+use Capell\LoginAudit\Filament\Settings\Contributors\LoginAuditDashboardSettingsContributor;
+use Capell\LoginAudit\Filament\Widgets\LoginAuditsWidget;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
+use Override;
+use Throwable;
 
 class AdminServiceProvider extends ServiceProvider
 {
+    #[Override]
     public function register(): void
     {
         Config::set(
             'filament-authentication-log.resources.AuthenticationLogResource',
-            AuthenticationLogResource::class,
+            LoginAuditResource::class,
+        );
+        Config::set(
+            'filament-authentication-log.resources.AutenticationLogResource',
+            LoginAuditResource::class,
         );
         Config::set('filament-authentication-log.authenticatable.field-to-display', 'name');
     }
@@ -36,29 +47,67 @@ class AdminServiceProvider extends ServiceProvider
             return;
         }
 
-        $this->app->tag([AuthenticationLogAdminPanelExtender::class], AdminPanelExtender::TAG);
-        $this->app->tag([AuthenticationLogDashboardSettingsContributor::class], DashboardSettingsContributor::TAG);
+        $this->registerAdminIntegration();
+        $this->registerSchedule();
+    }
+
+    private function registerAdminIntegration(): void
+    {
+        if ($this->supportsAdminBridges()) {
+            CapellAdmin::registerAdminBridge(LoginAuditServiceProvider::$packageName, LoginAuditAdminBridge::class);
+            CapellAdmin::bootAdminBridges(LoginAuditServiceProvider::$packageName);
+
+            return;
+        }
+
+        $this->app->bind(LoginAuditUserSchemaExtender::class);
+        $this->app->tag([LoginAuditUserSchemaExtender::class], UserSchemaExtender::TAG);
+        $this->app->tag([LoginAuditAdminPanelExtender::class], AdminPanelExtender::TAG);
+        $this->app->tag([LoginAuditDashboardSettingsContributor::class], DashboardSettingsContributor::TAG);
 
         CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::resource(
-            class: AuthenticationLogResource::class,
-            group: 'AuthenticationLog',
+            class: LoginAuditResource::class,
+            group: 'LoginAudit',
         ));
-        CapellAdmin::registerDashboardWidget(AuthenticationLogsWidget::class, DashboardEnum::SystemHealth);
+        CapellAdmin::registerDashboardWidget(LoginAuditsWidget::class, DashboardEnum::SystemHealth);
+    }
 
+    private function registerSchedule(): void
+    {
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            ApplyAuthenticationLogSettingsAction::run();
+            ApplyLoginAuditSettingsAction::run();
 
             $schedule
-                ->command('authentication-log:purge')
+                ->command('login-audit:purge')
                 ->before(function (): void {
-                    ApplyAuthenticationLogSettingsAction::run();
+                    ApplyLoginAuditSettingsAction::run();
                 })
                 ->monthly();
         });
     }
 
+    private function supportsAdminBridges(): bool
+    {
+        try {
+            $admin = CapellAdmin::getFacadeRoot();
+        } catch (Throwable) {
+            return false;
+        }
+
+        return is_object($admin)
+            && method_exists($admin, 'registerAdminBridge')
+            && method_exists($admin, 'bootAdminBridges')
+            && class_exists(LoginAuditAdminBridge::class)
+            && class_exists(AdminBridgeRegistrar::class)
+            && method_exists(AdminBridgeRegistrar::class, 'schemaExtender')
+            && method_exists(AdminBridgeRegistrar::class, 'panelExtender')
+            && method_exists(AdminBridgeRegistrar::class, 'resource')
+            && method_exists(AdminBridgeRegistrar::class, 'dashboardWidget')
+            && method_exists(AdminBridgeRegistrar::class, 'dashboardSettingsContributor');
+    }
+
     private function isPackageInstalled(): bool
     {
-        return CapellCore::isPackageInstalled(AuthenticationLogServiceProvider::$packageName);
+        return CapellCore::isPackageInstalled(LoginAuditServiceProvider::$packageName);
     }
 }

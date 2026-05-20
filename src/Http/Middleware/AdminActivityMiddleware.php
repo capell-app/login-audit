@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Capell\AuthenticationLog\Http\Middleware;
+namespace Capell\LoginAudit\Http\Middleware;
 
-use Capell\AuthenticationLog\Actions\ResolveAuthenticationLogIpAddressAction;
-use Capell\AuthenticationLog\Models\AuthenticationLog;
+use Capell\LoginAudit\Actions\ResolveLoginAuditIpAddressAction;
+use Capell\LoginAudit\Models\LoginAudit;
+use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,13 +33,13 @@ class AdminActivityMiddleware
             return;
         }
 
-        $ipAddress = resolve(ResolveAuthenticationLogIpAddressAction::class)->handle($request);
+        $ipAddress = resolve(ResolveLoginAuditIpAddressAction::class)->handle($request);
 
         $userAgent = (string) $request->userAgent();
 
-        $now = now();
+        $now = CarbonImmutable::now();
 
-        $log = AuthenticationLog::query()
+        $log = LoginAudit::query()
             ->where('authenticatable_type', $user->getMorphClass())
             ->where('authenticatable_id', method_exists($user, 'getKey') ? $user->getKey() : null)
             ->when(

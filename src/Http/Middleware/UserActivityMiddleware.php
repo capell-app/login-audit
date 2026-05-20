@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Capell\AuthenticationLog\Http\Middleware;
+namespace Capell\LoginAudit\Http\Middleware;
 
-use Capell\AuthenticationLog\Actions\ResolveAuthenticationLogIpAddressAction;
-use Capell\AuthenticationLog\Models\AuthenticationLog;
+use Capell\LoginAudit\Actions\ResolveLoginAuditIpAddressAction;
+use Capell\LoginAudit\Models\LoginAudit;
+use Carbon\CarbonImmutable;
 use Closure;
-use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -27,16 +27,18 @@ class UserActivityMiddleware
 
     private function updateUserActivity(Request $request): void
     {
-        $ipAddress = resolve(ResolveAuthenticationLogIpAddressAction::class)->handle($request);
+        $ipAddress = resolve(ResolveLoginAuditIpAddressAction::class)->handle($request);
 
         $userAgent = $request->userAgent();
 
         /** @var User|null $user */
         $user = $request->user();
 
-        throw_unless(method_exists($user, 'authentications'), Exception::class, 'The User model must use the authentications relationship AuthenticationLoggable trait.');
+        if (! method_exists($user, 'authentications')) {
+            return;
+        }
 
-        /** @var MorphMany<AuthenticationLog, User&Model> $builder */
+        /** @var MorphMany<LoginAudit, User&Model> $builder */
         $builder = $user->authentications();
 
         $log = $builder
@@ -49,7 +51,7 @@ class UserActivityMiddleware
             ->first();
 
         if ($log !== null) {
-            $log->last_seen_at = now();
+            $log->last_seen_at = CarbonImmutable::now();
             $log->save();
         }
     }
