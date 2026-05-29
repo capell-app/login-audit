@@ -30,10 +30,6 @@ final class LoginAuditAdminBridge implements AdminBridge
         $registrar->resource(LoginAuditResource::class, group: 'LoginAudit');
         $registrar->dashboardWidget(LoginAuditsWidget::class, DashboardEnum::SystemHealth);
 
-        if (method_exists($registrar, 'dashboardSettingsContributor')) {
-            $registrar->dashboardSettingsContributor(LoginAuditDashboardSettingsContributor::class);
-        } else {
-            app()->tag([LoginAuditDashboardSettingsContributor::class], DashboardSettingsContributor::TAG);
-        }
+        app()->tag([LoginAuditDashboardSettingsContributor::class], DashboardSettingsContributor::TAG);
     }
 }
