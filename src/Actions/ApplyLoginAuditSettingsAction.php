@@ -23,6 +23,9 @@ final class ApplyLoginAuditSettingsAction
             return;
         }
 
-        Config::set('login-audit.purge', max(1, $retentionDays));
+        $purgeDays = max(1, $retentionDays);
+
+        Config::set('login-audit.purge', $purgeDays);
+        Config::set('authentication-log.purge', $purgeDays);
     }
 }
