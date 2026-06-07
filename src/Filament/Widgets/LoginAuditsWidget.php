@@ -63,13 +63,33 @@ final class LoginAuditsWidget extends BaseWidget implements CapellWidgetContract
     }
 
     /**
+     * @param  Builder<Model>  $query
+     * @return CursorPaginator<array-key, mixed>
+     */
+    #[Override]
+    protected function paginateTableQuery(Builder $query): CursorPaginator
+    {
+        $recordsPerPage = $this->getTableRecordsPerPage();
+
+        return $query->cursorPaginate(
+            perPage: $recordsPerPage === 'all' ? $query->count() : (int) $recordsPerPage,
+            cursorName: (in_array($this->getTable()->getQueryStringIdentifier(), [null, '', '0'], true) ? 'login-audits' : $this->getTable()->getQueryStringIdentifier()) . '_cursor',
+        );
+    }
+
+    /**
      * @return Builder<Model>
      */
+    #[Override]
     protected function getTableQuery(): Builder
     {
         return BuildLoginAuditsQueryAction::run();
     }
 
+    /**
+     * @return array<int, mixed>
+     */
+    #[Override]
     protected function getTableColumns(): array
     {
         return [
@@ -123,20 +143,6 @@ final class LoginAuditsWidget extends BaseWidget implements CapellWidgetContract
                     }),
             ]),
         ];
-    }
-
-    /**
-     * @param  Builder<Model>  $query
-     * @return CursorPaginator<array-key, mixed>
-     */
-    protected function paginateTableQuery(Builder $query): CursorPaginator
-    {
-        $recordsPerPage = $this->getTableRecordsPerPage();
-
-        return $query->cursorPaginate(
-            perPage: $recordsPerPage === 'all' ? $query->count() : (int) $recordsPerPage,
-            cursorName: (in_array($this->getTable()->getQueryStringIdentifier(), [null, '', '0'], true) ? 'login-audits' : $this->getTable()->getQueryStringIdentifier()) . '_cursor',
-        );
     }
 
     private function getFilamentUrl(LoginAudit $record): string

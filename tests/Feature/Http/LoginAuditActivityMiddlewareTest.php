@@ -5,10 +5,12 @@ declare(strict_types=1);
 use Capell\LoginAudit\Http\Middleware\AdminActivityMiddleware;
 use Capell\LoginAudit\Http\Middleware\UserActivityMiddleware;
 use Capell\LoginAudit\Models\LoginAudit;
+use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Capell\Tests\Fixtures\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 
 function loginAuditActivityRequest(string $path, User $user, string $ipAddress, string $userAgent): Request
 {
@@ -95,6 +97,73 @@ it('updates matching admin activity for the authenticated actor ip path and user
         ->and(loginAuditActivityTimestamp($wrongIpAudit->refresh()->last_seen_at))->toBe($wrongIpAuditLastSeenAt)
         ->and(loginAuditActivityTimestamp($wrongActorAudit->refresh()->last_seen_at))->toBe($wrongActorAuditLastSeenAt)
         ->and(loginAuditActivityTimestamp($futureLoginAudit->refresh()->last_seen_at))->toBe($futureLoginAuditLastSeenAt);
+});
+
+it('throttles repeated admin activity writes for the same session', function (): void {
+    $trackedAt = CarbonImmutable::parse('2026-05-07 10:00:00');
+    $this->travelTo($trackedAt);
+
+    seedLoginAuditActivitySetting('track_admin_activity', true);
+    seedLoginAuditActivitySetting('activity_update_grace_seconds', 60);
+
+    $adminUser = User::factory()->create();
+    $audit = LoginAudit::factory()->create([
+        'authenticatable_type' => $adminUser->getMorphClass(),
+        'authenticatable_id' => $adminUser->getKey(),
+        'ip_address' => '198.51.100.23',
+        'user_agent' => 'Capell Admin Browser/1.0',
+        'login_at' => $trackedAt->subHour(),
+    ]);
+    $audit->forceFill(['last_seen_at' => $trackedAt->subSeconds(30)])->save();
+
+    $this->actingAs($adminUser);
+
+    $request = loginAuditActivityRequest(
+        path: '/admin/login-audits',
+        user: $adminUser,
+        ipAddress: '198.51.100.23',
+        userAgent: 'Capell Admin Browser/1.0',
+    );
+
+    (new AdminActivityMiddleware)->handle(
+        $request,
+        fn (Request $handledRequest): Response => new Response('next:' . $handledRequest->path()),
+    );
+
+    expect(loginAuditActivityTimestamp($audit->refresh()->last_seen_at))->toBe($trackedAt->subSeconds(30)->toDateTimeString());
+});
+
+it('skips admin activity writes when admin tracking is disabled', function (): void {
+    $trackedAt = CarbonImmutable::parse('2026-05-07 10:00:00');
+    $this->travelTo($trackedAt);
+
+    seedLoginAuditActivitySetting('track_admin_activity', false);
+
+    $adminUser = User::factory()->create();
+    $audit = LoginAudit::factory()->create([
+        'authenticatable_type' => $adminUser->getMorphClass(),
+        'authenticatable_id' => $adminUser->getKey(),
+        'ip_address' => '198.51.100.23',
+        'user_agent' => 'Capell Admin Browser/1.0',
+        'login_at' => $trackedAt->subHour(),
+    ]);
+    $lastSeenAt = loginAuditActivityTimestamp($audit->refresh()->last_seen_at);
+
+    $this->actingAs($adminUser);
+
+    $request = loginAuditActivityRequest(
+        path: '/admin/login-audits',
+        user: $adminUser,
+        ipAddress: '198.51.100.23',
+        userAgent: 'Capell Admin Browser/1.0',
+    );
+
+    (new AdminActivityMiddleware)->handle(
+        $request,
+        fn (Request $handledRequest): Response => new Response('next:' . $handledRequest->path()),
+    );
+
+    expect(loginAuditActivityTimestamp($audit->refresh()->last_seen_at))->toBe($lastSeenAt);
 });
 
 it('skips admin activity for unauthenticated requests', function (): void {
@@ -185,6 +254,100 @@ it('updates user middleware activity without overwriting unrelated audit state',
         ->and(loginAuditActivityTimestamp($wrongAgentAudit->refresh()->last_seen_at))->toBe($wrongAgentAuditLastSeenAt);
 });
 
+it('stamps the most recent matching user session and ignores older and future rows', function (): void {
+    $trackedAt = CarbonImmutable::parse('2026-05-07 10:00:00');
+    $this->travelTo($trackedAt);
+
+    $user = User::factory()->create();
+    $ipAddress = '203.0.113.45';
+    $userAgent = 'Capell Frontend Browser/1.0';
+
+    $olderAudit = LoginAudit::factory()->create([
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
+        'ip_address' => $ipAddress,
+        'user_agent' => $userAgent,
+        'login_at' => $trackedAt->subHours(5),
+    ]);
+
+    $latestAudit = LoginAudit::factory()->create([
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
+        'ip_address' => $ipAddress,
+        'user_agent' => $userAgent,
+        'login_at' => $trackedAt->subHour(),
+    ]);
+
+    $futureAudit = LoginAudit::factory()->create([
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
+        'ip_address' => $ipAddress,
+        'user_agent' => $userAgent,
+        'login_at' => $trackedAt->addMinute(),
+    ]);
+
+    $olderAuditLastSeenAt = loginAuditActivityTimestamp($olderAudit->refresh()->last_seen_at);
+    $futureAuditLastSeenAt = loginAuditActivityTimestamp($futureAudit->refresh()->last_seen_at);
+
+    $request = loginAuditActivityRequest(
+        path: '/account/profile',
+        user: $user,
+        ipAddress: $ipAddress,
+        userAgent: $userAgent,
+    );
+
+    (new UserActivityMiddleware)->handle(
+        $request,
+        fn (Request $handledRequest): Response => new Response('next:' . $handledRequest->path()),
+    );
+
+    expect(loginAuditActivityTimestamp($latestAudit->refresh()->last_seen_at))->toBe($trackedAt->toDateTimeString())
+        ->and(loginAuditActivityTimestamp($olderAudit->refresh()->last_seen_at))->toBe($olderAuditLastSeenAt)
+        ->and(loginAuditActivityTimestamp($futureAudit->refresh()->last_seen_at))->toBe($futureAuditLastSeenAt);
+});
+
+it('prefers the latest matching user login time over insertion order', function (): void {
+    $trackedAt = CarbonImmutable::parse('2026-05-07 10:00:00');
+    $this->travelTo($trackedAt);
+
+    $user = User::factory()->create();
+    $ipAddress = '203.0.113.45';
+    $userAgent = 'Capell Frontend Browser/1.0';
+
+    $newerSession = LoginAudit::factory()->create([
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
+        'ip_address' => $ipAddress,
+        'user_agent' => $userAgent,
+        'login_at' => $trackedAt->subHour(),
+    ]);
+
+    $olderInsertedLater = LoginAudit::factory()->create([
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
+        'ip_address' => $ipAddress,
+        'user_agent' => $userAgent,
+        'login_at' => $trackedAt->subHours(5),
+    ]);
+
+    $olderInsertedLaterLastSeenAt = loginAuditActivityTimestamp($olderInsertedLater->refresh()->last_seen_at);
+
+    $request = loginAuditActivityRequest(
+        path: '/account/profile',
+        user: $user,
+        ipAddress: $ipAddress,
+        userAgent: $userAgent,
+    );
+
+    (new UserActivityMiddleware)->handle(
+        $request,
+        fn (Request $handledRequest): Response => new Response('next:' . $handledRequest->path()),
+    );
+
+    expect(loginAuditActivityTimestamp($newerSession->refresh()->last_seen_at))->toBe($trackedAt->toDateTimeString())
+        ->and(loginAuditActivityTimestamp($olderInsertedLater->refresh()->last_seen_at))->toBe($olderInsertedLaterLastSeenAt);
+});
+
 it('skips user activity for guest requests', function (): void {
     $trackedAt = CarbonImmutable::parse('2026-05-07 10:00:00');
     $this->travelTo($trackedAt);
@@ -216,3 +379,18 @@ it('skips user activity for guest requests', function (): void {
     expect($response->getContent())->toBe('next:account/profile')
         ->and(loginAuditActivityTimestamp($audit->refresh()->last_seen_at))->toBe($lastSeenAt);
 });
+
+function seedLoginAuditActivitySetting(string $settingName, mixed $value): void
+{
+    /** @var SettingsMigrator $settingsMigrator */
+    $settingsMigrator = resolve(SettingsMigrator::class);
+    $settingKey = 'login_audit.' . $settingName;
+
+    if ($settingsMigrator->exists($settingKey)) {
+        $settingsMigrator->update($settingKey, fn (): mixed => $value);
+    } else {
+        $settingsMigrator->add($settingKey, $value);
+    }
+
+    app()->forgetInstance(LoginAuditSettings::class);
+}
