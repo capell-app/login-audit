@@ -7,8 +7,8 @@ namespace Capell\LoginAudit\Filament\Resources\Users\RelationManagers;
 use BackedEnum;
 use Capell\Admin\Filament\Components\Tables\Columns\DateColumn;
 use Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction;
+use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Tables\Actions\Action;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
@@ -131,8 +131,17 @@ final class LoginAuditsRelationManager extends RelationManager
             function () use ($ownerRecord): void {
                 echo BuildLoginAuditsCsvAction::run($ownerRecord);
             },
-            'login-audits-' . $ownerRecord->getKey() . '-' . now()->format('Y-m-d-His') . '.csv',
+            'login-audits-' . $this->ownerRecordKey($ownerRecord) . '-' . now()->format('Y-m-d-His') . '.csv',
             ['Content-Type' => 'text/csv'],
         );
+    }
+
+    private function ownerRecordKey(Model $ownerRecord): string
+    {
+        $key = $ownerRecord->getKey();
+
+        return is_string($key) || is_int($key) || is_float($key)
+            ? (string) $key
+            : 'unknown';
     }
 }
