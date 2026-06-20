@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Filament\Widgets;
 
-use Capell\Admin\Contracts\CapellWidgetContract;
+use Capell\Admin\Contracts\CapellFilamentWidgetContract;
 use Capell\Admin\Filament\Concerns\GatedByRoleAndSettings;
 use Capell\LoginAudit\Actions\BuildLoginAuditsQueryAction;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
 use Override;
 
-final class LoginAuditsWidget extends BaseWidget implements CapellWidgetContract
+final class LoginAuditsFilamentWidget extends BaseWidget implements CapellFilamentWidgetContract
 {
     use GatedByRoleAndSettings;
 
