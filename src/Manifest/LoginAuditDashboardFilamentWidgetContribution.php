@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Capell\LoginAudit\Manifest;
 
 use Capell\Core\Contracts\Extensions\ExtensionContribution;
-use Capell\Core\Contracts\Extensions\RegistersExtensionWidget;
+use Capell\Core\Contracts\Extensions\RegistersExtensionFilamentWidget;
 
-final class LoginAuditDashboardWidgetContribution implements ExtensionContribution, RegistersExtensionWidget
+final class LoginAuditDashboardFilamentWidgetContribution implements ExtensionContribution, RegistersExtensionFilamentWidget
 {
     public static function compatibleCapellApiVersion(): string
     {
