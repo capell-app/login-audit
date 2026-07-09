@@ -19,7 +19,9 @@ use Rappasoft\LaravelAuthenticationLog\Models\AuthenticationLog;
  * @property string $authenticatable_type
  * @property int $authenticatable_id
  * @property string|null $ip_address
+ * @property string|null $ip_address_hash
  * @property string|null $user_agent
+ * @property string|null $user_agent_hash
  * @property CarbonImmutable|null $login_at
  * @property bool $login_successful
  * @property CarbonImmutable|null $logout_at
@@ -49,12 +51,14 @@ use Rappasoft\LaravelAuthenticationLog\Models\AuthenticationLog;
  * @method static Builder<static>|LoginAudit whereClearedByUser($value)
  * @method static Builder<static>|LoginAudit whereId($value)
  * @method static Builder<static>|LoginAudit whereIpAddress($value)
+ * @method static Builder<static>|LoginAudit whereIpAddressHash($value)
  * @method static Builder<static>|LoginAudit whereLastSeenAt($value)
  * @method static Builder<static>|LoginAudit whereLocation($value)
  * @method static Builder<static>|LoginAudit whereLoginAt($value)
  * @method static Builder<static>|LoginAudit whereLoginSuccessful($value)
  * @method static Builder<static>|LoginAudit whereLogoutAt($value)
  * @method static Builder<static>|LoginAudit whereUserAgent($value)
+ * @method static Builder<static>|LoginAudit whereUserAgentHash($value)
  *
  * @mixin Model
  */
@@ -67,6 +71,24 @@ class LoginAudit extends AuthenticationLog
     public $timestamps = false;
 
     protected static string $factory = LoginAuditFactory::class;
+
+    public static function ipAddressHash(mixed $ipAddress): ?string
+    {
+        if (! is_string($ipAddress) || trim($ipAddress) === '') {
+            return null;
+        }
+
+        return hash('sha256', trim($ipAddress));
+    }
+
+    public static function userAgentHash(mixed $userAgent): ?string
+    {
+        if (! is_string($userAgent) || trim($userAgent) === '') {
+            return null;
+        }
+
+        return hash('sha256', $userAgent);
+    }
 
     /**
      * @return array<string, string>

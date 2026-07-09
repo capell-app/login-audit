@@ -11,7 +11,7 @@ use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
-class AdminActivityMiddleware
+final class AdminActivityMiddleware
 {
     public function handle(Request $request, Closure $next): mixed
     {

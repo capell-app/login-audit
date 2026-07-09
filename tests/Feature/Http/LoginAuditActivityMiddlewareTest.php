@@ -10,6 +10,7 @@ use Capell\Tests\Fixtures\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Schema;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 
 function loginAuditActivityRequest(string $path, User $user, string $ipAddress, string $userAgent): Request
@@ -32,6 +33,19 @@ function loginAuditActivityTimestamp(?DateTimeInterface $timestamp): ?string
 {
     return $timestamp?->format('Y-m-d H:i:s');
 }
+
+it('keeps activity middleware classes final', function (): void {
+    expect((new ReflectionClass(AdminActivityMiddleware::class))->isFinal())->toBeTrue()
+        ->and((new ReflectionClass(UserActivityMiddleware::class))->isFinal())->toBeTrue();
+});
+
+it('indexes hashed actor activity lookup columns', function (): void {
+    $tableName = (new LoginAudit)->getTable();
+
+    expect(Schema::hasColumn($tableName, 'ip_address_hash'))->toBeTrue()
+        ->and(Schema::hasColumn($tableName, 'user_agent_hash'))->toBeTrue()
+        ->and(Schema::hasIndex($tableName, 'login_audit_activity_lookup_hash_index'))->toBeTrue();
+});
 
 it('updates matching admin activity for the authenticated actor ip path and user agent', function (): void {
     $trackedAt = CarbonImmutable::parse('2026-05-07 10:00:00');
@@ -93,6 +107,8 @@ it('updates matching admin activity for the authenticated actor ip path and user
     );
 
     expect($response->getContent())->toBe('next:admin/login-audit/login-audits')
+        ->and($matchingAudit->refresh()->ip_address_hash)->toBe(LoginAudit::ipAddressHash($ipAddress))
+        ->and($matchingAudit->refresh()->user_agent_hash)->toBe(LoginAudit::userAgentHash($userAgent))
         ->and(loginAuditActivityTimestamp($matchingAudit->refresh()->last_seen_at))->toBe($trackedAt->toDateTimeString())
         ->and(loginAuditActivityTimestamp($wrongIpAudit->refresh()->last_seen_at))->toBe($wrongIpAuditLastSeenAt)
         ->and(loginAuditActivityTimestamp($wrongActorAudit->refresh()->last_seen_at))->toBe($wrongActorAuditLastSeenAt)
