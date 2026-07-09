@@ -44,6 +44,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
             ->hasTranslations()
             ->hasMigrations([
                 '2026_05_10_190857_01_create_login_audit_table',
+                '2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table',
             ]);
     }
 
