@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\LoginAudit\Actions\UpdateLastSeenForActorAction;
 use Capell\LoginAudit\Http\Middleware\AdminActivityMiddleware;
 use Capell\LoginAudit\Http\Middleware\UserActivityMiddleware;
 use Capell\LoginAudit\Models\LoginAudit;
@@ -10,6 +11,7 @@ use Capell\Tests\Fixtures\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 
@@ -147,6 +149,55 @@ it('throttles repeated admin activity writes for the same session', function ():
     );
 
     expect(loginAuditActivityTimestamp($audit->refresh()->last_seen_at))->toBe($trackedAt->subSeconds(30)->toDateTimeString());
+});
+
+it('caches the resolved activity audit id per initialized session', function (): void {
+    $trackedAt = CarbonImmutable::parse('2026-05-07 10:00:00');
+    $this->travelTo($trackedAt);
+
+    seedLoginAuditActivitySetting('activity_update_grace_seconds', 60);
+
+    $user = User::factory()->create();
+    $audit = LoginAudit::factory()->create([
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
+        'ip_address' => '198.51.100.23',
+        'user_agent' => 'Capell Admin Browser/1.0',
+        'login_at' => $trackedAt->subHour(),
+    ]);
+
+    $request = loginAuditActivityRequest(
+        path: '/admin/login-audit/login-audits',
+        user: $user,
+        ipAddress: '198.51.100.23',
+        userAgent: 'Capell Admin Browser/1.0',
+    );
+    $session = app('session.store');
+    $session->start();
+    $request->setLaravelSession($session);
+
+    UpdateLastSeenForActorAction::run($user, $request, $trackedAt);
+
+    $audit->forceFill([
+        'last_seen_at' => $trackedAt->subSeconds(30),
+        'last_activity_at' => $trackedAt->subSeconds(30),
+    ])->save();
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    UpdateLastSeenForActorAction::run($user, $request, $trackedAt->addSeconds(10));
+
+    $queries = collect(DB::getQueryLog())
+        ->pluck('query')
+        ->implode(' ');
+
+    DB::disableQueryLog();
+
+    expect(loginAuditActivityTimestamp($audit->refresh()->last_seen_at))->toBe($trackedAt->subSeconds(30)->toDateTimeString())
+        ->and($queries)->not()->toContain('authenticatable_type')
+        ->and($queries)->not()->toContain('ip_address_hash')
+        ->and($queries)->not()->toContain('user_agent_hash');
 });
 
 it('skips admin activity writes when admin tracking is disabled', function (): void {
