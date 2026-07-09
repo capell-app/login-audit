@@ -9,7 +9,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
-class UserActivityMiddleware
+final class UserActivityMiddleware
 {
     public function handle(Request $request, Closure $next): mixed
     {
