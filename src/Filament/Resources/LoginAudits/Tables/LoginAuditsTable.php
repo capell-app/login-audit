@@ -49,8 +49,8 @@ class LoginAuditsTable implements TableConfigurator
                 ->getStateUsing(fn (LoginAudit $record): string => self::getAuthenticatableName($record))
                 ->url(fn (LoginAudit $record): ?string => self::getAuthenticatableUrl($record))
                 ->sortable(),
-            TextColumn::make('ip_address')
-                ->label(trans('filament-authentication-log::filament-authentication-log.column.ip_address'))
+            TextColumn::make('ip_address_hash')
+                ->label(__('capell-login-audit::settings.ip_fingerprint'))
                 ->searchable()
                 ->sortable(),
             TextColumn::make('user_agent')

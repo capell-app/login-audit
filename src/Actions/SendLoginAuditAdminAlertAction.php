@@ -88,7 +88,7 @@ final class SendLoginAuditAdminAlertAction
     {
         $value = __('capell-login-audit::settings.alert_body', [
             'id' => $this->replacementValue($loginAudit->getKey()),
-            'ip' => $loginAudit->ip_address ?: $this->translation('capell-admin::generic.missing'),
+            'ip' => $loginAudit->ip_address_hash ?: $this->translation('capell-admin::generic.missing'),
             'time' => $loginAudit->login_at?->toIso8601String() ?? $this->translation('capell-admin::generic.missing'),
         ]);
 

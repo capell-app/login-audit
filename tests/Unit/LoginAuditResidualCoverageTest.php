@@ -34,7 +34,7 @@ it('builds login audit table columns filters and helper fallbacks', function ():
     expect($columnNames)->toBe([
         'id',
         'authenticatable',
-        'ip_address',
+        'ip_address_hash',
         'user_agent',
         'device_name',
         'is_trusted',
@@ -77,7 +77,7 @@ it('builds login audit user relation manager table metadata', function (): void 
     expect(LoginAuditsRelationManager::getTitle($owner, 'edit'))->toBe(__('capell-login-audit::settings.login_audits'))
         ->and($columnNames)->toBe([
             'login_successful',
-            'ip_address',
+            'ip_address_hash',
             'user_agent',
             'device_name',
             'is_trusted',

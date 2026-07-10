@@ -49,8 +49,8 @@ final class LoginAuditsRelationManager extends RelationManager
                         : __('capell-login-audit::settings.access_failed'))
                     ->color(fn (mixed $state): string => $this->loginSuccessful($state) ? 'success' : 'danger')
                     ->sortable(),
-                TextColumn::make('ip_address')
-                    ->label(trans('filament-authentication-log::filament-authentication-log.column.ip_address'))
+                TextColumn::make('ip_address_hash')
+                    ->label(__('capell-login-audit::settings.ip_fingerprint'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('user_agent')

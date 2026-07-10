@@ -36,6 +36,10 @@ function loginAuditActivityTimestamp(?DateTimeInterface $timestamp): ?string
     return $timestamp?->format('Y-m-d H:i:s');
 }
 
+beforeEach(function (): void {
+    seedLoginAuditActivitySetting('track_user_ip_addresses', true);
+});
+
 it('keeps activity middleware classes final', function (): void {
     expect((new ReflectionClass(AdminActivityMiddleware::class))->isFinal())->toBeTrue()
         ->and((new ReflectionClass(UserActivityMiddleware::class))->isFinal())->toBeTrue();
@@ -46,6 +50,7 @@ it('indexes hashed actor activity lookup columns', function (): void {
 
     expect(Schema::hasColumn($tableName, 'ip_address_hash'))->toBeTrue()
         ->and(Schema::hasColumn($tableName, 'user_agent_hash'))->toBeTrue()
+        ->and(Schema::hasColumn($tableName, 'ip_address'))->toBeFalse()
         ->and(Schema::hasIndex($tableName, 'login_audit_activity_lookup_hash_index'))->toBeTrue();
 });
 

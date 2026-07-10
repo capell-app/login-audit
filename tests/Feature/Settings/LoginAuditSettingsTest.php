@@ -7,6 +7,7 @@ use Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Schema;
 use Rappasoft\LaravelAuthenticationLog\Models\AuthenticationLog as VendorLoginAudit;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 
@@ -93,7 +94,7 @@ it('records the last successful login audit purge timestamp in settings', functi
     expect(resolve(LoginAuditSettings::class)->last_purged_at)->toBe($purgedAt->toIso8601String());
 });
 
-it('removes stored ip addresses when tracking is disabled', function (): void {
+it('does not retain an ip fingerprint when tracking is disabled', function (): void {
     seedLoginAuditSetting('show_login_audits', true);
     seedLoginAuditSetting('retention_days', 90);
     seedLoginAuditSetting('track_user_ip_addresses', false);
@@ -107,10 +108,11 @@ it('removes stored ip addresses when tracking is disabled', function (): void {
         'ip_address' => '203.0.113.10',
     ]);
 
-    expect($authenticationLog->refresh()->ip_address)->toBeNull();
+    expect($authenticationLog->refresh()->ip_address_hash)->toBeNull()
+        ->and(Schema::hasColumn($authenticationLog->getTable(), 'ip_address'))->toBeFalse();
 });
 
-it('removes vendor-created ip addresses when tracking is disabled', function (): void {
+it('does not retain vendor-created ip fingerprints when tracking is disabled', function (): void {
     seedLoginAuditSetting('show_login_audits', true);
     seedLoginAuditSetting('retention_days', 90);
     seedLoginAuditSetting('track_user_ip_addresses', false);
@@ -131,5 +133,6 @@ it('removes vendor-created ip addresses when tracking is disabled', function ():
     ]);
     $authenticationLog->save();
 
-    expect($authenticationLog->refresh()->ip_address)->toBeNull();
+    expect($authenticationLog->refresh()->getAttribute('ip_address_hash'))->toBeNull()
+        ->and(Schema::hasColumn($authenticationLog->getTable(), 'ip_address'))->toBeFalse();
 });

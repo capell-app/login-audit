@@ -54,7 +54,8 @@ return [
     'track_admin_activity' => 'Track Admin Activity',
     'track_admin_activity_helper' => 'Updates last-seen activity for authenticated admin requests. Disable this if an admin dashboard is near its query budget.',
     'track_user_ip_addresses' => 'Track User IP Addresses',
-    'track_user_ip_addresses_helper' => 'Stores IP addresses for audit rows. Disable this when the site policy requires access logs without IP retention.',
+    'track_user_ip_addresses_helper' => 'Stores a keyed, non-reversible IP fingerprint for matching audit activity. Plaintext IP addresses are never retained.',
+    'ip_fingerprint' => 'IP fingerprint',
     'trusted_device' => 'Trusted device',
     'view_login_audit' => 'View access logs',
 ];

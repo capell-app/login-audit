@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Capell\LoginAudit\Actions;
+
+use Capell\LoginAudit\Models\LoginAudit;
+use Illuminate\Database\Eloquent\Model;
+use Lorisleiva\Actions\Concerns\AsAction;
+
+/**
+ * @method static int run(Model $subject)
+ */
+final class EraseLoginAuditPrivacyDataAction
+{
+    use AsAction;
+
+    public function handle(Model $subject): int
+    {
+        return LoginAudit::query()
+            ->where('authenticatable_type', $subject->getMorphClass())
+            ->where('authenticatable_id', $subject->getKey())
+            ->delete();
+    }
+}
