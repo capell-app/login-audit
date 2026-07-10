@@ -22,6 +22,11 @@
             "Capell\\LoginAudit\\Database\\Factories\\": "database/factories/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Capell\\LoginAudit\\Tests\\": "tests/"
+        }
+    },
     "extra": {
         "laravel": {
             "providers": [
