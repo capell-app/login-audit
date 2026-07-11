@@ -22,6 +22,9 @@ return [
     // The database connection where the login_audit table resides. Leave empty to use the default
     'db_connection' => null,
 
+    // Keyed hashing prevents retained IP fingerprints from being reversed with a small lookup table.
+    'hash_secret' => env('CAPELL_LOGIN_AUDIT_HASH_SECRET', env('APP_KEY')),
+
     // The events the package listens for to log
     'events' => [
         'login' => Login::class,

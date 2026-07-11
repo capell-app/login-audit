@@ -113,8 +113,8 @@ final class LoginAuditsFilamentWidget extends BaseWidget implements CapellFilame
                                     ->toString();
                             },
                         ),
-                    TextColumn::make('ip_address')
-                        ->label(trans('filament-authentication-log::filament-authentication-log.column.ip_address')),
+                    TextColumn::make('ip_address_hash')
+                        ->label(__('capell-login-audit::settings.ip_fingerprint')),
                     TextColumn::make('location')
                         ->visible(fn (): bool => config('login-audit.notifications.new-device.location', false)),
                 ]),

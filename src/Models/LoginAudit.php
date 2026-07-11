@@ -18,7 +18,6 @@ use Rappasoft\LaravelAuthenticationLog\Models\AuthenticationLog;
  * @property int $id
  * @property string $authenticatable_type
  * @property int $authenticatable_id
- * @property string|null $ip_address
  * @property string|null $ip_address_hash
  * @property string|null $user_agent
  * @property string|null $user_agent_hash
@@ -78,7 +77,7 @@ class LoginAudit extends AuthenticationLog
             return null;
         }
 
-        return hash('sha256', trim($ipAddress));
+        return self::keyedHash(trim($ipAddress));
     }
 
     public static function userAgentHash(mixed $userAgent): ?string
@@ -87,7 +86,7 @@ class LoginAudit extends AuthenticationLog
             return null;
         }
 
-        return hash('sha256', $userAgent);
+        return self::keyedHash($userAgent);
     }
 
     /**
@@ -103,5 +102,12 @@ class LoginAudit extends AuthenticationLog
             'last_activity_at' => 'immutable_datetime',
             'last_seen_at' => 'immutable_datetime',
         ];
+    }
+
+    private static function keyedHash(string $value): string
+    {
+        $secret = config('login-audit.hash_secret') ?: config('app.key');
+
+        return hash_hmac('sha256', $value, (string) $secret);
     }
 }

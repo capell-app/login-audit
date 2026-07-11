@@ -15,14 +15,20 @@ class LoginAuditObserver
 
     public function saving(AuthenticationLog $authenticationLog): void
     {
-        if (resolve(ShouldTrackUserIpAddressesAction::class)->handle()) {
-            $this->fillActivityLookupHashes($authenticationLog);
+        $attributes = $authenticationLog->getAttributes();
+        $hasIpAddress = array_key_exists('ip_address', $attributes);
+        $shouldTrackIpAddress = resolve(ShouldTrackUserIpAddressesAction::class)->handle();
 
-            return;
+        $this->fillActivityLookupHashes(
+            $authenticationLog,
+            $attributes['ip_address'] ?? null,
+            $hasIpAddress,
+            $shouldTrackIpAddress,
+        );
+
+        if ($hasIpAddress) {
+            unset($authenticationLog->ip_address);
         }
-
-        $authenticationLog->ip_address = null;
-        $this->fillActivityLookupHashes($authenticationLog);
     }
 
     public function creating(AuthenticationLog $authenticationLog): void
@@ -37,13 +43,22 @@ class LoginAuditObserver
         }
     }
 
-    private function fillActivityLookupHashes(AuthenticationLog $authenticationLog): void
-    {
+    private function fillActivityLookupHashes(
+        AuthenticationLog $authenticationLog,
+        mixed $ipAddress,
+        bool $hasIpAddress,
+        bool $shouldTrackIpAddress,
+    ): void {
         if (! $this->hasActivityLookupHashes()) {
             return;
         }
 
-        $authenticationLog->setAttribute('ip_address_hash', LoginAudit::ipAddressHash($authenticationLog->getAttribute('ip_address')));
+        if (! $shouldTrackIpAddress) {
+            $authenticationLog->setAttribute('ip_address_hash', null);
+        } elseif ($hasIpAddress) {
+            $authenticationLog->setAttribute('ip_address_hash', LoginAudit::ipAddressHash($ipAddress));
+        }
+
         $authenticationLog->setAttribute('user_agent_hash', LoginAudit::userAgentHash($authenticationLog->getAttribute('user_agent')));
     }
 

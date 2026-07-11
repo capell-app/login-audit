@@ -40,7 +40,7 @@ it('records successful login audit rows from real Laravel login events', functio
     expect($audit)->not->toBeNull()
         ->and($audit?->authenticatable_type)->toBe($user->getMorphClass())
         ->and($audit?->authenticatable_id)->toBe($user->getKey())
-        ->and($audit?->ip_address)->toBe('198.51.100.44')
+        ->and($audit?->ip_address_hash)->toBe(LoginAudit::ipAddressHash('198.51.100.44'))
         ->and($audit?->user_agent)->toBe('Capell Auth Browser/1.0')
         ->and($audit?->login_successful)->toBeTrue()
         ->and($audit?->login_at)->not->toBeNull();
@@ -60,7 +60,7 @@ it('records failed login audit rows from real Laravel failed events', function (
     expect($audit)->not->toBeNull()
         ->and($audit?->authenticatable_type)->toBe($user->getMorphClass())
         ->and($audit?->authenticatable_id)->toBe($user->getKey())
-        ->and($audit?->ip_address)->toBe('203.0.113.77')
+        ->and($audit?->ip_address_hash)->toBe(LoginAudit::ipAddressHash('203.0.113.77'))
         ->and($audit?->user_agent)->toBe('Capell Failed Browser/1.0')
         ->and($audit?->login_successful)->toBeFalse()
         ->and($audit?->login_at)->not->toBeNull();

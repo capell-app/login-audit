@@ -10,6 +10,8 @@ use Capell\Admin\Support\Notifications\AdminNotificationGroupRegistry;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction;
+use Capell\LoginAudit\Actions\BuildLoginAuditPrivacyExportAction;
+use Capell\LoginAudit\Actions\EraseLoginAuditPrivacyDataAction;
 use Capell\LoginAudit\Actions\SendLoginAuditAdminAlertAction;
 use Capell\LoginAudit\Filament\Settings\LoginAuditSettingsSchema;
 use Capell\LoginAudit\Http\Middleware\UserActivityMiddleware;
@@ -45,6 +47,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
             ->hasMigrations([
                 '2026_05_10_190857_01_create_login_audit_table',
                 '2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table',
+                '2026_07_10_000001_drop_plaintext_ip_from_login_audit_table',
             ]);
     }
 
@@ -68,6 +71,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
                 ->syncSettings()
                 ->registerEventListeners()
                 ->registerNotificationGroups()
+                ->registerPrivacyCenterContributors()
                 ->registerProtectedTables()
                 ->registerMiddlewareAliases();
         });
@@ -176,6 +180,36 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
     private function registerProtectedTables(): self
     {
         CapellCore::registerProtectedTable(fn (): string => config('login-audit.table_name', 'login_audit'));
+
+        return $this;
+    }
+
+    private function registerPrivacyCenterContributors(): self
+    {
+        $eraserRegistryClass = implode('\\', ['Capell', 'PrivacyCenter', 'Support', 'PrivacySubjectEraserRegistry']);
+        $exporterRegistryClass = implode('\\', ['Capell', 'PrivacyCenter', 'Support', 'PrivacySubjectExporterRegistry']);
+
+        if (class_exists($eraserRegistryClass) && $this->app->bound($eraserRegistryClass)) {
+            $eraserRegistry = $this->app->make($eraserRegistryClass);
+
+            if (is_object($eraserRegistry) && method_exists($eraserRegistry, 'register')) {
+                $eraserRegistry->register(
+                    'login-audit',
+                    static fn (Model $subject): int => EraseLoginAuditPrivacyDataAction::run($subject),
+                );
+            }
+        }
+
+        if (class_exists($exporterRegistryClass) && $this->app->bound($exporterRegistryClass)) {
+            $exporterRegistry = $this->app->make($exporterRegistryClass);
+
+            if (is_object($exporterRegistry) && method_exists($exporterRegistry, 'register')) {
+                $exporterRegistry->register(
+                    'login-audit',
+                    static fn (Model $subject): array => BuildLoginAuditPrivacyExportAction::run($subject),
+                );
+            }
+        }
 
         return $this;
     }
