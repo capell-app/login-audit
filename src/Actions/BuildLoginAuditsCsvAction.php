@@ -89,7 +89,17 @@ final class BuildLoginAuditsCsvAction
 
     private static function csvValue(mixed $value): bool|float|int|string|null
     {
-        return is_scalar($value) || $value === null ? $value : null;
+        if (! is_scalar($value) && $value !== null) {
+            return null;
+        }
+
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        return preg_match('/^[\x00-\x20]*[=+\-@]/u', $value) === 1
+            ? "'" . $value
+            : $value;
     }
 
     /**

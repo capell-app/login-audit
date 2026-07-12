@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use BezhanSalleh\FilamentShield\Support\Utils;
+use Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
 use Capell\LoginAudit\Models\LoginAudit;
@@ -88,7 +89,7 @@ it('uses operator friendly access log navigation under users', function (): void
         ->and(LoginAuditResource::getNavigationGroup())->toBe(__('capell-admin::navigation.group_users'));
 });
 
-it('requires explicit login audit permission for resource access', function (): void {
+it('requires global administration and explicit login audit permission for resource access', function (): void {
     Permission::findOrCreate(loginAuditPermission('view_any'));
 
     test()->actingAsUser();
@@ -97,7 +98,25 @@ it('requires explicit login audit permission for resource access', function (): 
 
     test()->actingAs(test()->createUserWithPermission(loginAuditPermission('view_any')));
 
+    expect(LoginAuditResource::canViewAny())->toBeFalse();
+
+    test()->actingAsAdmin();
+
     expect(LoginAuditResource::canViewAny())->toBeTrue();
+});
+
+it('neutralizes spreadsheet formula prefixes in login audit csv exports', function (): void {
+    LoginAudit::factory()->create([
+        'user_agent' => '=HYPERLINK("https://attacker.test")',
+        'suspicious_reason' => "\t+cmd|' /C calc'!A0",
+    ]);
+
+    $csv = BuildLoginAuditsCsvAction::run();
+
+    expect($csv)
+        ->toContain("'=HYPERLINK")
+        ->toContain("'\t+cmd")
+        ->not->toContain(',=HYPERLINK');
 });
 
 it('renders a placeholder for orphaned authentication logs', function (): void {

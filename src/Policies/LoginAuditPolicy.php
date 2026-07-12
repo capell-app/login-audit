@@ -17,7 +17,8 @@ final class LoginAuditPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->hasAnyPermission($user, ['view_any', 'view']);
+        return SiteScope::isGlobalActor($user)
+            && $this->hasAnyPermission($user, ['view_any', 'view']);
     }
 
     public function view(User $user): bool
@@ -27,10 +28,6 @@ final class LoginAuditPolicy
 
     private function hasAnyPermission(User $user, array $abilities): bool
     {
-        if (SiteScope::isGlobalActor($user)) {
-            return true;
-        }
-
         foreach ($abilities as $ability) {
             try {
                 if ($user->checkPermissionTo(self::permission($ability, self::SUBJECT))) {
