@@ -16,7 +16,7 @@ All notable changes to `capell-app/login-audit` will be documented in this file.
 - Added a Login Audit capture configuration health check that verifies vendor authentication-log capture targets the package table and listener map.
 - Added real Laravel auth event coverage for successful and failed authentication logs.
 
-- Prepared package metadata and documentation for ongoing Capell 4.x package work.
+- Prepared package metadata and documentation for ongoing Capell 0.0.x package work.
 
 ## 2026-06-03
 
