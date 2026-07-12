@@ -58,7 +58,7 @@ it('declares settings metadata health compatibility and immutable audit date cas
         ->and(LoginAuditSettings::schema())->toBe(LoginAuditSettingsSchema::class)
         ->and(resolve(LoginAuditSettings::class)->track_admin_activity)->toBeTrue()
         ->and(resolve(LoginAuditSettings::class)->activity_update_grace_seconds)->toBe(60)
-        ->and(LoginAuditHealthCheck::compatibleCapellApiVersion())->toBe('^0.0')
+        ->and(LoginAuditHealthCheck::compatibleCapellApiVersion())->toBe('^4.0')
         ->and($audit->login_at)->toBeInstanceOf(DateTimeImmutable::class)
         ->and($audit->logout_at)->toBeInstanceOf(DateTimeImmutable::class)
         ->and($audit->last_seen_at)->toBeInstanceOf(DateTimeImmutable::class);
