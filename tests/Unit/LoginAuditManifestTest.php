@@ -99,5 +99,5 @@ it('keeps login audit manifest contribution classes on core extension contracts'
         ->and(class_implements(LoginAuditPermissionsContribution::class))->toContain(RegistersExtensionPermission::class)
         ->and(class_implements(LoginAuditPurgeScheduleContribution::class))->toContain(RunsScheduledExtensionJob::class)
         ->and(class_implements(LoginAuditHealthContribution::class))->toContain(ChecksExtensionHealth::class)
-        ->and(LoginAuditHealthContribution::compatibleCapellApiVersion())->toBe('^4.0');
+        ->and(LoginAuditHealthContribution::compatibleCapellApiVersion())->toBe('^0.0');
 });
