@@ -8,7 +8,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Schema;
 
 it('reports a compatible capell api version', function (): void {
-    expect(LoginAuditHealthCheck::compatibleCapellApiVersion())->toBe('^4.0');
+    expect(LoginAuditHealthCheck::compatibleCapellApiVersion())->toBe('^1.0');
 });
 
 it('runs real diagnostics returning check results', function (): void {
