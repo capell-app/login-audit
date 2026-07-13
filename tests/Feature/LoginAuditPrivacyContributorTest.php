@@ -33,13 +33,15 @@ it('exports and erases subject login audits through the privacy registries', fun
     $exportRegistry = app(PrivacySubjectExporterRegistry::class);
     $eraserRegistry = app(PrivacySubjectEraserRegistry::class);
     $export = $exportRegistry->export($subject);
+    $exportedAudits = data_get($export, 'login-audit.login_audits');
+    $exportedAudit = is_array($exportedAudits) && is_array($exportedAudits[0] ?? null) ? $exportedAudits[0] : [];
 
     expect($exportRegistry->registeredKeys())->toBe(['login-audit'])
         ->and($eraserRegistry->registeredKeys())->toBe(['login-audit'])
-        ->and($export['login-audit']['login_audits'])->toHaveCount(1)
-        ->and($export['login-audit']['login_audits'][0]['user_agent'])->toBe('Subject Browser')
-        ->and($export['login-audit']['login_audits'][0])->not->toHaveKey('ip_address_hash')
-        ->and($export['login-audit']['login_audits'][0])->not->toHaveKey('user_agent_hash')
+        ->and($exportedAudits)->toHaveCount(1)
+        ->and($exportedAudit['user_agent'] ?? null)->toBe('Subject Browser')
+        ->and($exportedAudit)->not->toHaveKey('ip_address_hash')
+        ->and($exportedAudit)->not->toHaveKey('user_agent_hash')
         ->and($eraserRegistry->anonymize($subject))->toBe(1)
         ->and(LoginAudit::query()->whereKey($otherAudit->getKey())->exists())->toBeTrue()
         ->and(LoginAudit::query()->count())->toBe(1);

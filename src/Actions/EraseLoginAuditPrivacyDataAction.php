@@ -17,9 +17,11 @@ final class EraseLoginAuditPrivacyDataAction
 
     public function handle(Model $subject): int
     {
-        return LoginAudit::query()
+        $deleted = LoginAudit::query()
             ->where('authenticatable_type', $subject->getMorphClass())
             ->where('authenticatable_id', $subject->getKey())
             ->delete();
+
+        return is_int($deleted) ? $deleted : 0;
     }
 }

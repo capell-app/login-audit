@@ -26,7 +26,9 @@ final class UpdateLastSeenForActorAction
     {
         $trackedAt = $now ?? CarbonImmutable::now();
         $ipAddress = ResolveLoginAuditIpAddressAction::run($request);
-        $userAgent = (string) $request->userAgent();
+        $ipAddress = is_string($ipAddress) ? $ipAddress : null;
+        $requestUserAgent = $request->userAgent();
+        $userAgent = is_string($requestUserAgent) ? $requestUserAgent : '';
         $ipAddressHash = LoginAudit::ipAddressHash($ipAddress);
         $userAgentHash = LoginAudit::userAgentHash($userAgent);
 
@@ -137,9 +139,11 @@ final class UpdateLastSeenForActorAction
         ?string $ipAddressHash,
         ?string $userAgentHash,
     ): bool {
+        $actorKey = $actor->getKey();
         if (
             $audit->authenticatable_type !== $actor->getMorphClass()
-            || (string) $audit->authenticatable_id !== (string) $actor->getKey()
+            || ! is_int($actorKey) && ! is_string($actorKey)
+            || (string) $audit->authenticatable_id !== (string) $actorKey
             || $audit->login_at === null
             || $audit->login_at->greaterThanOrEqualTo($trackedAt)
         ) {
@@ -157,9 +161,11 @@ final class UpdateLastSeenForActorAction
 
     private function sessionCacheKey(Model $actor, ?string $ipAddressHash, ?string $userAgentHash): string
     {
+        $actorKey = $actor->getKey();
+
         return self::SESSION_CACHE_PREFIX . hash('sha256', json_encode([
             'type' => $actor->getMorphClass(),
-            'id' => (string) $actor->getKey(),
+            'id' => is_int($actorKey) || is_string($actorKey) ? (string) $actorKey : '',
             'ip' => $ipAddressHash,
             'agent' => $userAgentHash,
         ], JSON_THROW_ON_ERROR));

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Override;
 use Rappasoft\LaravelAuthenticationLog\Models\AuthenticationLog;
+use UnexpectedValueException;
 
 /**
  * @property int $id
@@ -108,6 +109,10 @@ class LoginAudit extends AuthenticationLog
     {
         $secret = config('login-audit.hash_secret') ?: config('app.key');
 
-        return hash_hmac('sha256', $value, (string) $secret);
+        if (! is_string($secret)) {
+            throw new UnexpectedValueException('Login audit hashing requires a string secret.');
+        }
+
+        return hash_hmac('sha256', $value, $secret);
     }
 }
