@@ -6,9 +6,11 @@
 
 Login Audit is an **Available**, **Schema-owning** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/login-audit` and extends these surfaces: admin.
 
-Login Audit gives Capell operators a complete, immutable record of who accessed the admin and storefront, when, from which IP and device, and whether each attempt succeeded. A dedicated Filament resource, dashboard widget, and per-user access summary make it easy to spot unusual activity and respond to incidents, while configurable retention keeps the log lean and aligned with your data-protection policy. IP capture can be disabled or resolved through your CDN (Cloudflare and similar), and the audit log is read-only by design so records can't be quietly altered. Built on the battle-tested Laravel authentication-log foundation and wired into Capell's settings, permissions, and Diagnostics.
+Login Audit records authentication activity, detects suspicious sign-ins, and applies configurable retention and IP-address handling.
 
-After install, admins get package-owned management or reporting surfaces inside Capell.
+Admins can filter and export login records, inspect recent activity, and receive alerts for configured suspicious-login conditions.
+
+Evidence: [`src/Actions/DetectSuspiciousLoginAction.php`](src/Actions/DetectSuspiciousLoginAction.php), [`src/Actions/ResolveLoginAuditIpAddressAction.php`](src/Actions/ResolveLoginAuditIpAddressAction.php), [`tests/Feature/Auth/LoginAuditAuthEventsTest.php`](tests/Feature/Auth/LoginAuditAuthEventsTest.php), [`tests/Feature/Settings/LoginAuditSettingsTest.php`](tests/Feature/Settings/LoginAuditSettingsTest.php), [`src/Actions/BuildLoginAuditsQueryAction.php`](src/Actions/BuildLoginAuditsQueryAction.php), [`src/Actions/BuildLoginAuditsCsvAction.php`](src/Actions/BuildLoginAuditsCsvAction.php), [`src/Actions/SendLoginAuditAdminAlertAction.php`](src/Actions/SendLoginAuditAdminAlertAction.php), [`tests/Feature/Filament/LoginAuditsTableTest.php`](tests/Feature/Filament/LoginAuditsTableTest.php).
 
 Status details:
 
@@ -21,9 +23,11 @@ Status details:
 
 ## Why It Matters
 
-**For developers:** The package gives developers package-owned service providers, Actions, models, and Filament classes instead of pushing this behaviour into core or application code.
+**For developers:** Authentication listeners delegate recording, detection, privacy export, erasure, and retention to focused Actions.
 
-**For teams:** Tamper-proof access logging for Capell - track every login, failed attempt, logout, device, and session, with retention controls and an admin audit trail built for security and compliance reviews.
+**For teams:** Operators get an evidence trail for account access and a practical way to investigate unusual sign-in activity.
+
+Evidence: [`src/Providers/LoginAuditServiceProvider.php`](src/Providers/LoginAuditServiceProvider.php), [`src/Actions/BuildLoginAuditPrivacyExportAction.php`](src/Actions/BuildLoginAuditPrivacyExportAction.php), [`src/Actions/EraseLoginAuditPrivacyDataAction.php`](src/Actions/EraseLoginAuditPrivacyDataAction.php), [`tests/Feature/LoginAuditPrivacyContributorTest.php`](tests/Feature/LoginAuditPrivacyContributorTest.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`src/Actions/DetectSuspiciousLoginAction.php`](src/Actions/DetectSuspiciousLoginAction.php), [`tests/Unit/LoginAuditFilamentCoverageTest.php`](tests/Unit/LoginAuditFilamentCoverageTest.php).
 
 ## Screens And Workflow
 
@@ -52,6 +56,8 @@ Screenshot contract: `docs/screenshots.json`.
 - Policies: `LoginAuditPolicy`.
 - Listeners: `DetectSuspiciousLoginFromAuthEvent`.
 - Actions: `ApplyLoginAuditSettingsAction`, `BuildLoginAuditPrivacyExportAction`, `BuildLoginAuditsCsvAction`, `BuildLoginAuditsQueryAction`, `DetectSuspiciousLoginAction`, `EraseLoginAuditPrivacyDataAction`, `RecordLoginAuditPurgeAction`, `ResolveLoginAuditIpAddressAction`, `SendLoginAuditAdminAlertAction`, `ShouldTrackAdminActivityAction`, `ShouldTrackUserIpAddressesAction`, `UpdateLastSeenForActorAction`.
+- Manifest action API: `applyLoginAuditSettings: Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction`, `buildLoginAuditsCsv: Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction`, `buildLoginAuditsQuery: Capell\LoginAudit\Actions\BuildLoginAuditsQueryAction`, `detectSuspiciousLogin: Capell\LoginAudit\Actions\DetectSuspiciousLoginAction`, `recordLoginAuditPurge: Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction`, `resolveLoginAuditIpAddress: Capell\LoginAudit\Actions\ResolveLoginAuditIpAddressAction`, `sendLoginAuditAdminAlert: Capell\LoginAudit\Actions\SendLoginAuditAdminAlertAction`, `shouldTrackAdminActivity: Capell\LoginAudit\Actions\ShouldTrackAdminActivityAction`, `shouldTrackUserIpAddresses: Capell\LoginAudit\Actions\ShouldTrackUserIpAddressesAction`, `updateLastSeenForActor: Capell\LoginAudit\Actions\UpdateLastSeenForActorAction`.
+- Scheduled commands: `authentication-log:purge (daily)`.
 - Manifest contributions: `admin-resource: Capell\LoginAudit\Manifest\LoginAuditAdminResourcesContribution`, `dashboard-widget: Capell\LoginAudit\Manifest\LoginAuditDashboardFilamentWidgetContribution`, `health-check: Capell\LoginAudit\Manifest\LoginAuditHealthContribution`, `model: Capell\LoginAudit\Manifest\LoginAuditModelsContribution`, `permission: Capell\LoginAudit\Manifest\LoginAuditPermissionsContribution`, `scheduled-job: Capell\LoginAudit\Manifest\LoginAuditPurgeScheduleContribution`, `setting: Capell\LoginAudit\Manifest\LoginAuditSettingsContribution`.
 - Health checks: `Capell\LoginAudit\Health\LoginAuditHealthCheck`.
 
@@ -61,24 +67,28 @@ Screenshot contract: `docs/screenshots.json`.
 - Models: `LoginAudit`.
 - Migration files: `2026_05_10_190857_01_create_login_audit_table.php`, `2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: Docs gap unless the package has an explicit pruning command, retention setting, or tested cascade path.
+- Deletion/retention behaviour: retention is scheduled through `authentication-log:purge` (daily).
 
 ## Install Impact
 
-- Admin navigation: adds package-owned Filament classes when registered.
+- Required packages: `capell-app/admin`.
+- Admin navigation: declares `admin-resource: LoginAuditAdminResourcesContribution`; each Filament page or resource controls its own navigation visibility.
+- Admin/editor extensions: `dashboard-widget: LoginAuditDashboardFilamentWidgetContribution`.
 - Permissions: `View:LoginAudit`.
-- Public routes: none detected in package route files.
+- Public routes: none declared.
 - Database changes: package migrations are declared.
+- Config: `config/login-audit.php`.
 - Settings: `Capell\LoginAudit\Settings\LoginAuditSettings`.
-- Queues or schedules: none detected in standard package paths.
+- Queues or schedules: scheduled commands `authentication-log:purge (daily)`.
 - Cache tags: none declared.
 - Commands: none declared.
 
 ## Common Pitfalls
 
+- Keep required Capell packages on compatible v4 releases: `capell-app/admin`.
 - Run migrations before opening package resources or public routes.
-- Configure package settings before testing production-like workflows.
-- Keep `composer.json`, `composer.local.json`, `capell.json`, docs, screenshots, and tests aligned when the package surface changes.
+- Review package configuration before production-like verification: `config/login-audit.php`, `Capell\LoginAudit\Settings\LoginAuditSettings`.
+- Register the host scheduler so these declared commands run at their documented frequencies: `authentication-log:purge (daily)`.
 
 ## Troubleshooting
 
@@ -86,17 +96,21 @@ Screenshot contract: `docs/screenshots.json`.
 | --- | --- | --- | --- |
 | Package surface is missing after install | Provider or manifest is not loaded | Confirm `capell.json`, package `composer.json`, and provider registration | Reinstall the package, refresh Composer autoload, and clear host caches |
 | Admin screen or command fails on missing table | Package migrations have not run | Check the tables listed in `Data Model` | Run host migrations and rerun the focused package test |
+| Background work does not run | Queue worker or declared schedule is not active | Check the jobs and scheduled commands listed in `Technical Shape` | Start the queue worker or host scheduler, then run the focused command or package test |
 
 ## Quick Start
 
 1. Install the package: `composer require capell-app/login-audit`.
 2. Run the required setup: `php artisan migrate`.
-3. Open the related Capell admin surface and verify Login Audit appears.
+3. Open the Authentication logs admin index and confirm the admin workflow loads.
 
 ## Next Steps
 
 - [Package docs](docs/README.md)
 - [Overview](docs/overview.md)
+- [Admin guide](docs/admin-guide.md)
+- Configuration files: [`config/login-audit.php`](config/login-audit.php).
+- [Troubleshooting](#troubleshooting)
 - [Screenshot contract](docs/screenshots.json)
 - [Marketplace assets](docs/assets/marketplace/)
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
