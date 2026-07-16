@@ -8,7 +8,7 @@ This guide is for owners and operators who watch sign-in activity. Login Audit r
 
 1. In the admin sidebar, open the **Users** group.
 2. Click **Access Logs**.
-3. The list shows each sign-in with the user who logged in, the **IP address**, the device, the location, and the time.
+3. The list shows the user, **IP fingerprint**, and sign-in time. You can reveal the optional device, trusted-device, activity, logout, and location columns when you need them.
 4. Both successful and failed attempts appear, so you can see the full history at a glance.
 
 ![An administrator reviews successful and failed authentication events for the demo admin user.](screenshots/login-audits-admin-index.png)
@@ -17,7 +17,7 @@ This guide is for owners and operators who watch sign-in activity. Login Audit r
 
 1. Open **Users > Access Logs**.
 2. Open the filter panel at the top of the list.
-3. Filter by access status to show only successful or only failed sign-ins.
+3. Turn on the successful-login filter to show successful sign-ins. Leave it off when you need to review all recorded attempts.
 4. Filter by a login date range to focus on a particular period.
 5. Use the trusted-device filter to separate known devices from new ones, and filter on whether a row was cleared by the user.
 
@@ -28,7 +28,7 @@ This guide is for owners and operators who watch sign-in activity. Login Audit r
 1. Open **Users > Access Logs**.
 2. Apply any filters so the list shows only the period or events you need.
 3. Click **Export CSV**.
-4. Save the file and share it with whoever requested the records.
+4. Save the file and share it with whoever requested the records. The export contains the access-log dataset; table filters help your on-screen review but do not narrow the CSV.
 
 ### How to add the Access Logs panel to a dashboard
 
@@ -80,10 +80,10 @@ This guide is for owners and operators who watch sign-in activity. Login Audit r
 
 | What you see                                         | What it means                                                               | What to do                                                                                                  |
 | ---------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| You want to check one person                         | You need that user's sign-ins only                                          | Open **Users > Access Logs** and filter by the user, or open their access summary from the user edit screen |
+| You want to check one person                         | You need that user's sign-ins only                                          | Open their access summary from the user edit screen, if **Show Access Logs on Users** is enabled |
 | Repeated failed sign-ins for one account             | A possible attempt to break in                                              | Treat it as suspicious; contact the user, and consider tightening sign-in rules with your developer         |
 | A new-device alert you did not expect                | Someone signed in from an unfamiliar device                                 | Contact the user to confirm it was them; if not, have them reset their password                             |
 | The per-user summary is missing from a user's record | **Show Access Logs on Users** is off, or the user model does not support it | Turn on **Show Access Logs on Users** in **Settings > Security & Access**                                   |
-| Compliance asks for records                          | You need a file of the log                                                  | Filter **Access Logs** to the period requested and click **Export CSV**                                     |
+| Compliance asks for records                          | You need a file of the log                                                  | Review the requested period on screen, then use **Export CSV**; the CSV is not limited by the table filters |
 | Old entries are gone                                 | They aged out past **Access Log Retention**                                 | Increase **Access Log Retention** going forward, and export future records before they age out              |
 | No location appears on entries                       | **Resolve Geo Location** is off, or no location provider is set up          | Turn on **Resolve Geo Location** in settings if you have a provider and a lawful basis for it               |

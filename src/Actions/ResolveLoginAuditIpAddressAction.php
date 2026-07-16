@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace Capell\LoginAudit\Actions;
 
 use Illuminate\Http\Request;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class ResolveLoginAuditIpAddressAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(Request $request): ?string
     {
-        if (! resolve(ShouldTrackUserIpAddressesAction::class)->handle()) {
+        if (! ShouldTrackUserIpAddressesAction::run()) {
             return null;
         }
 

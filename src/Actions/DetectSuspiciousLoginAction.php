@@ -6,14 +6,16 @@ namespace Capell\LoginAudit\Actions;
 
 use Capell\LoginAudit\Models\LoginAudit;
 use Illuminate\Database\Eloquent\Builder;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static LoginAudit run(LoginAudit $loginAudit)
  */
 final class DetectSuspiciousLoginAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(LoginAudit $loginAudit): LoginAudit
     {

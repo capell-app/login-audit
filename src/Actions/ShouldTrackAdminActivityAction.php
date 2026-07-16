@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Capell\LoginAudit\Actions;
 
 use Capell\LoginAudit\Settings\LoginAuditSettings;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 final class ShouldTrackAdminActivityAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(): bool
     {

@@ -17,7 +17,7 @@ class LoginAuditObserver
     {
         $attributes = $authenticationLog->getAttributes();
         $hasIpAddress = array_key_exists('ip_address', $attributes);
-        $shouldTrackIpAddress = resolve(ShouldTrackUserIpAddressesAction::class)->handle();
+        $shouldTrackIpAddress = ShouldTrackUserIpAddressesAction::run();
 
         $this->fillActivityLookupHashes(
             $authenticationLog,

@@ -11,12 +11,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 final class UpdateLastSeenForActorAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     private const string SESSION_CACHE_PREFIX = 'capell-login-audit.last-seen-audit.';
 

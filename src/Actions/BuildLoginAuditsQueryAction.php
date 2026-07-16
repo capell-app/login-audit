@@ -7,11 +7,13 @@ namespace Capell\LoginAudit\Actions;
 use Capell\Core\Models\Site;
 use Capell\LoginAudit\Models\LoginAudit;
 use Illuminate\Database\Eloquent\Builder;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class BuildLoginAuditsQueryAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @return Builder<LoginAudit>

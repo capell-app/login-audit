@@ -7,14 +7,16 @@ namespace Capell\LoginAudit\Actions;
 use Capell\LoginAudit\Models\LoginAudit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static array<string, mixed> run(Model $subject)
  */
 final class BuildLoginAuditPrivacyExportAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @return array<string, mixed>

@@ -6,12 +6,14 @@ namespace Capell\LoginAudit\Actions;
 
 use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Illuminate\Support\Facades\Config;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 final class ApplyLoginAuditSettingsAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(): void
     {
