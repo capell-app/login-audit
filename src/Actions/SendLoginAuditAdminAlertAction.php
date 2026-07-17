@@ -31,15 +31,7 @@ final class SendLoginAuditAdminAlertAction
     {
         $recipients = ResolveAdminNotificationRecipientsAction::run(self::NOTIFICATION_GROUP);
 
-        if (! is_iterable($recipients)) {
-            return;
-        }
-
         foreach ($recipients as $recipient) {
-            if (! $recipient instanceof Model) {
-                continue;
-            }
-
             if (! $recipient instanceof Authenticatable) {
                 continue;
             }

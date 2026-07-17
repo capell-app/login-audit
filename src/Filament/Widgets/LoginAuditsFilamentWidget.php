@@ -78,7 +78,7 @@ final class LoginAuditsFilamentWidget extends BaseWidget implements CapellFilame
     }
 
     /**
-     * @return Builder<Model>
+     * @return Builder<LoginAudit>
      */
     #[Override]
     protected function getTableQuery(): Builder
