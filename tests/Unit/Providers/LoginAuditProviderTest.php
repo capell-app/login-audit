@@ -160,7 +160,7 @@ it('registers the current login-audit admin bridge surface', function (): void {
     resetLoginAuditAdminBridgeState();
 
     (new LoginAuditAdminBridge)->register(
-        new AdminBridgeRegistrar,
+        resolve(AdminBridgeRegistrar::class),
         AdminBridgeContextData::forPackage(LoginAuditServiceProvider::$packageName),
     );
 

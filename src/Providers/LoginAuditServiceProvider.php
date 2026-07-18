@@ -53,6 +53,8 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
 
     public function registeringPackage(): void
     {
+        parent::registeringPackage();
+
         $this->syncVendorAuthenticationLogConfiguration();
         $this->app->register(AdminServiceProvider::class);
     }
