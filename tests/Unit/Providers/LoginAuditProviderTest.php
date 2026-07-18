@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use Capell\Admin\Contracts\Bridges\UserResourceBridge;
 use Capell\Admin\Contracts\DashboardSettingsContributor;
 use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
-use Capell\Admin\Contracts\Extenders\UserSchemaExtender;
 use Capell\Admin\Data\Bridges\AdminBridgeContextData;
 use Capell\Admin\Enums\DashboardEnum;
 use Capell\Admin\Facades\CapellAdmin;
@@ -166,7 +166,9 @@ it('registers the current login-audit admin bridge surface', function (): void {
 
     $surfaceRegistry = CapellAdmin::getAdminSurfaceRegistry();
 
-    expect($surfaceRegistry->schemaExtendersForTag(UserSchemaExtender::TAG))->toContain(LoginAuditUserSchemaExtender::class)
+    expect(collect(app()->tagged(UserResourceBridge::TAG))->contains(
+        fn (object $bridge): bool => $bridge instanceof LoginAuditUserSchemaExtender,
+    ))->toBeTrue()
         ->and($surfaceRegistry->panelExtenders())->toContain(LoginAuditAdminPanelExtender::class)
         ->and($surfaceRegistry->resources())->toContain(LoginAuditResource::class)
         ->and(CapellAdmin::getDashboardFilamentWidgets(DashboardEnum::SystemHealth))->toContain(LoginAuditsFilamentWidget::class)
@@ -182,14 +184,14 @@ it('keeps the legacy admin fallback when the bridge host is unavailable', functi
     try {
         invokeLoginAuditProviderMethod(new AdminServiceProvider(app()), 'registerAdminIntegration');
 
-        $userSchemaExtenders = collect(app()->tagged(UserSchemaExtender::TAG))
-            ->map(fn (object $extender): string => $extender::class);
+        $userResourceBridges = collect(app()->tagged(UserResourceBridge::TAG))
+            ->map(fn (object $bridge): string => $bridge::class);
         $adminPanelExtenders = collect(app()->tagged(AdminPanelExtender::TAG))
             ->map(fn (object $extender): string => $extender::class);
         $dashboardContributors = collect(app()->tagged(DashboardSettingsContributor::TAG))
             ->map(fn (object $contributor): string => $contributor::class);
 
-        expect($userSchemaExtenders)->toContain(LoginAuditUserSchemaExtender::class)
+        expect($userResourceBridges)->toContain(LoginAuditUserSchemaExtender::class)
             ->and($adminPanelExtenders)->toContain(LoginAuditAdminPanelExtender::class)
             ->and($dashboardContributors)->toContain(LoginAuditDashboardSettingsContributor::class)
             ->and(collect($host->surfaceContributions)->pluck('class'))->toContain(LoginAuditResource::class)

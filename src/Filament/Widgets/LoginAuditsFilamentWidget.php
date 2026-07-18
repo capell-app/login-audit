@@ -40,6 +40,12 @@ final class LoginAuditsFilamentWidget extends BaseWidget implements CapellFilame
     protected static ?int $sort = 6;
 
     #[Override]
+    public static function canView(): bool
+    {
+        return self::canViewCheck() && LoginAuditResource::canViewAny();
+    }
+
+    #[Override]
     public function table(Table $table): Table
     {
         return $table

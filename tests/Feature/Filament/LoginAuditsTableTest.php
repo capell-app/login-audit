@@ -7,6 +7,7 @@ use BezhanSalleh\FilamentShield\Support\Utils;
 use Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
+use Capell\LoginAudit\Filament\Widgets\LoginAuditsFilamentWidget;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
@@ -94,15 +95,18 @@ it('requires global administration and explicit login audit permission for resou
 
     test()->actingAsUser();
 
-    expect(LoginAuditResource::canViewAny())->toBeFalse();
+    expect(LoginAuditResource::canViewAny())->toBeFalse()
+        ->and(LoginAuditsFilamentWidget::canView())->toBeFalse();
 
     test()->actingAs(test()->createUserWithPermission(loginAuditPermission('view_any')));
 
-    expect(LoginAuditResource::canViewAny())->toBeFalse();
+    expect(LoginAuditResource::canViewAny())->toBeFalse()
+        ->and(LoginAuditsFilamentWidget::canView())->toBeFalse();
 
     test()->actingAsAdmin();
 
-    expect(LoginAuditResource::canViewAny())->toBeTrue();
+    expect(LoginAuditResource::canViewAny())->toBeTrue()
+        ->and(LoginAuditsFilamentWidget::canView())->toBeTrue();
 });
 
 it('neutralizes spreadsheet formula prefixes in login audit csv exports', function (): void {

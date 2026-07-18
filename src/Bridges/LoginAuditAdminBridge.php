@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Capell\LoginAudit\Bridges;
 
 use Capell\Admin\Contracts\Bridges\AdminBridge;
-use Capell\Admin\Contracts\Extenders\UserSchemaExtender;
 use Capell\Admin\Data\Bridges\AdminBridgeContextData;
 use Capell\Admin\Enums\DashboardEnum;
 use Capell\Admin\Support\Bridges\AdminBridgeRegistrar;
@@ -24,7 +23,7 @@ final class LoginAuditAdminBridge implements AdminBridge
 
     public function register(AdminBridgeRegistrar $registrar, AdminBridgeContextData $context): void
     {
-        $registrar->schemaExtender(LoginAuditUserSchemaExtender::class, UserSchemaExtender::TAG);
+        $registrar->userResourceBridge(LoginAuditUserSchemaExtender::class);
         $registrar->panelExtender(LoginAuditAdminPanelExtender::class);
         $registrar->resource(LoginAuditResource::class, group: 'LoginAudit');
         $registrar->filamentDashboardWidget(LoginAuditsFilamentWidget::class, DashboardEnum::SystemHealth);

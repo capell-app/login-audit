@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Capell\Admin\Data\Schemas\UserSchemaContextData;
-use Capell\Admin\Settings\AdminSettings;
 use Capell\LoginAudit\Extenders\LoginAuditUserSchemaExtender;
 use Capell\LoginAudit\Filament\Resources\Users\RelationManagers\LoginAuditsRelationManager;
 use Capell\LoginAudit\Models\LoginAudit;
@@ -31,16 +30,13 @@ function seedBridgeSetting(string $settingKey, mixed $value): void
     $settingsMigrator->add($settingKey, $value);
 }
 
-function seedLoginAuditBridgeSettings(bool $adminEnabled = true, bool $packageEnabled = true, bool $securityAccessEnabled = true): void
+function seedLoginAuditBridgeSettings(bool $packageEnabled = true): void
 {
-    seedBridgeSetting('admin.enable_security_access_user_bridge', $securityAccessEnabled);
-    seedBridgeSetting('admin.enable_login_audit_user_bridge', $adminEnabled);
     seedBridgeSetting('login_audit.show_login_audits', true);
     seedBridgeSetting('login_audit.retention_days', 90);
     seedBridgeSetting('login_audit.track_user_ip_addresses', true);
     seedBridgeSetting('login_audit.enable_user_resource_bridge', $packageEnabled);
 
-    app()->forgetInstance(AdminSettings::class);
     app()->forgetInstance(LoginAuditSettings::class);
 }
 
@@ -122,22 +118,24 @@ it('adds sidebar summaries and relation manager when both bridge settings are en
         ->toContain('Active sessions: 1');
 });
 
-it('does not support the bridge when admin disables login audit user bridge', function (): void {
-    seedLoginAuditBridgeSettings(adminEnabled: false);
+it('uses the package setting independently of the retired admin login audit flag', function (): void {
+    seedLoginAuditBridgeSettings();
+    seedBridgeSetting('admin.enable_login_audit_user_bridge', false);
 
     $extender = resolve(LoginAuditUserSchemaExtender::class);
     $context = UserSchemaContextData::forEdit(makeLoginAuditBridgeUser(), [], 'default');
 
-    expect($extender->supports($context))->toBeFalse();
+    expect($extender->supports($context))->toBeTrue();
 });
 
-it('does not support the bridge when admin disables security access user bridge', function (): void {
-    seedLoginAuditBridgeSettings(securityAccessEnabled: false);
+it('uses the package setting independently of the retired security access flag', function (): void {
+    seedLoginAuditBridgeSettings();
+    seedBridgeSetting('admin.enable_security_access_user_bridge', false);
 
     $extender = resolve(LoginAuditUserSchemaExtender::class);
     $context = UserSchemaContextData::forEdit(makeLoginAuditBridgeUser(), [], 'default');
 
-    expect($extender->supports($context))->toBeFalse();
+    expect($extender->supports($context))->toBeTrue();
 });
 
 it('does not support the bridge when login audit disables its user bridge', function (): void {

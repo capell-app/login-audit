@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.x-dev",
-    "description": "Login Audit gives Capell operators a complete, immutable record of who accessed the admin and storefront, when, from which IP and device, and whether each attempt succeeded. A dedicated Filament resource, dashboard widget, and per-user access summary make it easy to spot unusual activity and respond to incidents, while configurable retention keeps the log lean and aligned with your data-protection policy. IP capture can be disabled or resolved through your CDN (Cloudflare and similar), and the audit log is read-only by design so records can't be quietly altered. Built on the battle-tested Laravel authentication-log foundation and wired into Capell's settings, permissions, and Diagnostics.",
+    "description": "Login Audit gives Capell operators a detailed record of who accessed the admin and storefront, when, from which IP and device, and whether each attempt succeeded. A dedicated Filament resource, dashboard widget, and per-user access summary make it easy to spot unusual activity and respond to incidents, while configurable retention keeps the log lean and aligned with your data-protection policy. IP capture can be disabled or resolved through your CDN (Cloudflare and similar), and admin review surfaces are read-only while retention, privacy, and activity-tracking workflows can update or remove stored records. Built on the battle-tested Laravel authentication-log foundation and wired into Capell's settings, permissions, and Diagnostics.",
     "product": {
         "group": "Capell Security & Compliance",
         "tier": "premium",
@@ -166,7 +166,7 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "Tamper-proof access logging for Capell — track every login, failed attempt, logout, device, and session, with retention controls and an admin audit trail built for security and compliance reviews.",
+        "summary": "Read-only admin access logs for Capell — track logins, failed attempts, logouts, devices, and sessions, with retention controls and evidence for security reviews.",
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",

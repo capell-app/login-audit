@@ -38,6 +38,22 @@ function login_audit_manifest(): array
     return collect($decoded)->all();
 }
 
+it('describes read-only admin review without claiming immutable storage', function (): void {
+    $manifest = login_audit_manifest();
+    $description = $manifest['description'] ?? null;
+    $summary = data_get($manifest, 'marketplace.summary');
+
+    expect($description)
+        ->toBeString()
+        ->toContain('admin review surfaces are read-only')
+        ->not->toContain('immutable')
+        ->not->toContain("can't be quietly altered")
+        ->and($summary)
+        ->toBeString()
+        ->toContain('Read-only admin access logs')
+        ->not->toContain('Tamper-proof');
+});
+
 it('declares the login audit extension surfaces in the manifest', function (): void {
     $manifest = login_audit_manifest();
 

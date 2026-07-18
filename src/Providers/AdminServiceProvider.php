@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Providers;
 
+use Capell\Admin\Contracts\Bridges\UserResourceBridge;
 use Capell\Admin\Contracts\DashboardSettingsContributor;
 use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
-use Capell\Admin\Contracts\Extenders\UserSchemaExtender;
 use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Enums\DashboardEnum;
 use Capell\Admin\Facades\CapellAdmin;
@@ -70,8 +70,8 @@ class AdminServiceProvider extends ServiceProvider
             return;
         }
 
-        $this->app->bind(LoginAuditUserSchemaExtender::class);
-        $this->app->tag([LoginAuditUserSchemaExtender::class], UserSchemaExtender::TAG);
+        $this->app->scoped(LoginAuditUserSchemaExtender::class);
+        $this->app->tag([LoginAuditUserSchemaExtender::class], UserResourceBridge::TAG);
         $this->app->tag([LoginAuditAdminPanelExtender::class], AdminPanelExtender::TAG);
         $this->app->tag([LoginAuditDashboardSettingsContributor::class], DashboardSettingsContributor::TAG);
 

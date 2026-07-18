@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Extenders;
 
-use Capell\Admin\Actions\Users\ShouldLoadUserResourceBridgeAction;
 use Capell\Admin\Data\Schemas\UserSchemaContextData;
-use Capell\Admin\Support\Schemas\AbstractUserSchemaExtender;
+use Capell\Admin\Support\Bridges\AbstractUserResourceBridge;
 use Capell\LoginAudit\Filament\Resources\Users\RelationManagers\LoginAuditsRelationManager;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
@@ -18,20 +17,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Number;
 use Override;
+use Throwable;
 
-final class LoginAuditUserSchemaExtender extends AbstractUserSchemaExtender
+final class LoginAuditUserSchemaExtender extends AbstractUserResourceBridge
 {
     #[Override]
     public function supports(UserSchemaContextData $context): bool
     {
-        if (ShouldLoadUserResourceBridgeAction::run('enable_security_access_user_bridge', true) !== true) {
+        try {
+            return resolve(LoginAuditSettings::class)->enable_user_resource_bridge;
+        } catch (Throwable) {
             return false;
         }
-
-        return ShouldLoadUserResourceBridgeAction::run(
-            'enable_login_audit_user_bridge',
-            resolve(LoginAuditSettings::class)->enable_user_resource_bridge,
-        ) === true;
     }
 
     #[Override]

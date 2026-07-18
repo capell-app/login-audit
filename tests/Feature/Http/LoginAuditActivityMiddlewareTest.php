@@ -69,6 +69,8 @@ it('updates matching admin activity for the authenticated actor ip path and user
         'ip_address' => $ipAddress,
         'user_agent' => $userAgent,
         'login_at' => $trackedAt->subHour(),
+        'login_successful' => true,
+        'logout_at' => null,
     ]);
 
     $wrongIpAudit = LoginAudit::factory()->create([
@@ -136,6 +138,8 @@ it('throttles repeated admin activity writes for the same session', function ():
         'ip_address' => '198.51.100.23',
         'user_agent' => 'Capell Admin Browser/1.0',
         'login_at' => $trackedAt->subHour(),
+        'login_successful' => true,
+        'logout_at' => null,
     ]);
     $audit->forceFill(['last_seen_at' => $trackedAt->subSeconds(30)])->save();
 
@@ -169,6 +173,8 @@ it('caches the resolved activity audit id per initialized session', function ():
         'ip_address' => '198.51.100.23',
         'user_agent' => 'Capell Admin Browser/1.0',
         'login_at' => $trackedAt->subHour(),
+        'login_successful' => true,
+        'logout_at' => null,
     ]);
 
     $request = loginAuditActivityRequest(
@@ -270,7 +276,7 @@ it('skips admin activity for unauthenticated requests', function (): void {
         ->and(loginAuditActivityTimestamp($audit->refresh()->last_seen_at))->toBe($lastSeenAt);
 });
 
-it('updates user middleware activity without overwriting unrelated audit state', function (): void {
+it('updates an active user session without overwriting unrelated audit state', function (): void {
     $trackedAt = CarbonImmutable::parse('2026-05-07 10:00:00');
     $this->travelTo($trackedAt);
 
@@ -278,7 +284,6 @@ it('updates user middleware activity without overwriting unrelated audit state',
     $ipAddress = '203.0.113.45';
     $userAgent = 'Capell Frontend Browser/1.0';
     $loginAt = $trackedAt->subHours(3);
-    $logoutAt = $trackedAt->subHour();
     $location = ['country' => 'United Kingdom', 'city' => 'London'];
 
     $matchingAudit = LoginAudit::factory()->create([
@@ -287,7 +292,7 @@ it('updates user middleware activity without overwriting unrelated audit state',
         'ip_address' => $ipAddress,
         'user_agent' => $userAgent,
         'login_at' => $loginAt,
-        'logout_at' => $logoutAt,
+        'logout_at' => null,
         'login_successful' => true,
         'cleared_by_user' => false,
         'location' => $location,
@@ -319,11 +324,91 @@ it('updates user middleware activity without overwriting unrelated audit state',
     expect($response->getContent())->toBe('next:account/profile')
         ->and(loginAuditActivityTimestamp($matchingAudit->last_seen_at))->toBe($trackedAt->toDateTimeString())
         ->and(loginAuditActivityTimestamp($matchingAudit->login_at))->toBe($loginAt->toDateTimeString())
-        ->and(loginAuditActivityTimestamp($matchingAudit->logout_at))->toBe($logoutAt->toDateTimeString())
+        ->and($matchingAudit->logout_at)->toBeNull()
         ->and($matchingAudit->login_successful)->toBeTrue()
         ->and($matchingAudit->cleared_by_user)->toBeFalse()
         ->and($matchingAudit->location)->toBe($location)
         ->and(loginAuditActivityTimestamp($wrongAgentAudit->refresh()->last_seen_at))->toBe($wrongAgentAuditLastSeenAt);
+});
+
+it('updates only successful sessions that have not logged out', function (): void {
+    $trackedAt = CarbonImmutable::parse('2026-05-07 10:00:00');
+    $this->travelTo($trackedAt);
+
+    $user = User::factory()->create();
+    $ipAddress = '203.0.113.45';
+    $userAgent = 'Capell Frontend Browser/1.0';
+    $auditAttributes = [
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
+        'ip_address' => $ipAddress,
+        'user_agent' => $userAgent,
+    ];
+
+    $activeAudit = LoginAudit::factory()->create([
+        ...$auditAttributes,
+        'login_at' => $trackedAt->subHours(3),
+        'login_successful' => true,
+        'logout_at' => null,
+    ]);
+    $loggedOutAudit = LoginAudit::factory()->create([
+        ...$auditAttributes,
+        'login_at' => $trackedAt->subHours(2),
+        'login_successful' => true,
+        'logout_at' => $trackedAt->subHour(),
+    ]);
+    $failedAudit = LoginAudit::factory()->create([
+        ...$auditAttributes,
+        'login_at' => $trackedAt->subMinutes(30),
+        'login_successful' => false,
+        'logout_at' => null,
+    ]);
+
+    $loggedOutLastSeenAt = loginAuditActivityTimestamp($loggedOutAudit->refresh()->last_seen_at);
+    $failedLastSeenAt = loginAuditActivityTimestamp($failedAudit->refresh()->last_seen_at);
+
+    UpdateLastSeenForActorAction::run(
+        $user,
+        loginAuditActivityRequest('/account/profile', $user, $ipAddress, $userAgent),
+        $trackedAt,
+    );
+
+    expect(loginAuditActivityTimestamp($activeAudit->refresh()->last_seen_at))->toBe($trackedAt->toDateTimeString())
+        ->and(loginAuditActivityTimestamp($loggedOutAudit->refresh()->last_seen_at))->toBe($loggedOutLastSeenAt)
+        ->and(loginAuditActivityTimestamp($failedAudit->refresh()->last_seen_at))->toBe($failedLastSeenAt);
+});
+
+it('invalidates a cached activity row after its session logs out', function (): void {
+    $trackedAt = CarbonImmutable::parse('2026-05-07 10:00:00');
+    $this->travelTo($trackedAt);
+
+    seedLoginAuditActivitySetting('activity_update_grace_seconds', 0);
+
+    $user = User::factory()->create();
+    $ipAddress = '203.0.113.45';
+    $userAgent = 'Capell Frontend Browser/1.0';
+    $audit = LoginAudit::factory()->create([
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
+        'ip_address' => $ipAddress,
+        'user_agent' => $userAgent,
+        'login_at' => $trackedAt->subHour(),
+        'login_successful' => true,
+        'logout_at' => null,
+    ]);
+    $request = loginAuditActivityRequest('/account/profile', $user, $ipAddress, $userAgent);
+    $session = app('session.store');
+    $session->start();
+    $request->setLaravelSession($session);
+
+    UpdateLastSeenForActorAction::run($user, $request, $trackedAt);
+    $audit->forceFill(['logout_at' => $trackedAt->addMinute()])->save();
+    $loggedOutLastSeenAt = loginAuditActivityTimestamp($audit->refresh()->last_seen_at);
+
+    $result = UpdateLastSeenForActorAction::run($user, $request, $trackedAt->addMinutes(2));
+
+    expect($result)->toBeNull()
+        ->and(loginAuditActivityTimestamp($audit->refresh()->last_seen_at))->toBe($loggedOutLastSeenAt);
 });
 
 it('stamps the most recent matching user session and ignores older and future rows', function (): void {
@@ -340,6 +425,8 @@ it('stamps the most recent matching user session and ignores older and future ro
         'ip_address' => $ipAddress,
         'user_agent' => $userAgent,
         'login_at' => $trackedAt->subHours(5),
+        'login_successful' => true,
+        'logout_at' => null,
     ]);
 
     $latestAudit = LoginAudit::factory()->create([
@@ -348,6 +435,8 @@ it('stamps the most recent matching user session and ignores older and future ro
         'ip_address' => $ipAddress,
         'user_agent' => $userAgent,
         'login_at' => $trackedAt->subHour(),
+        'login_successful' => true,
+        'logout_at' => null,
     ]);
 
     $futureAudit = LoginAudit::factory()->create([
@@ -356,6 +445,8 @@ it('stamps the most recent matching user session and ignores older and future ro
         'ip_address' => $ipAddress,
         'user_agent' => $userAgent,
         'login_at' => $trackedAt->addMinute(),
+        'login_successful' => true,
+        'logout_at' => null,
     ]);
 
     $olderAuditLastSeenAt = loginAuditActivityTimestamp($olderAudit->refresh()->last_seen_at);
@@ -392,6 +483,8 @@ it('prefers the latest matching user login time over insertion order', function 
         'ip_address' => $ipAddress,
         'user_agent' => $userAgent,
         'login_at' => $trackedAt->subHour(),
+        'login_successful' => true,
+        'logout_at' => null,
     ]);
 
     $olderInsertedLater = LoginAudit::factory()->create([
@@ -400,6 +493,8 @@ it('prefers the latest matching user login time over insertion order', function 
         'ip_address' => $ipAddress,
         'user_agent' => $userAgent,
         'login_at' => $trackedAt->subHours(5),
+        'login_successful' => true,
+        'logout_at' => null,
     ]);
 
     $olderInsertedLaterLastSeenAt = loginAuditActivityTimestamp($olderInsertedLater->refresh()->last_seen_at);

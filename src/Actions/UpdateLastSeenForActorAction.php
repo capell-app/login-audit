@@ -66,6 +66,8 @@ final class UpdateLastSeenForActorAction
         $audit = LoginAudit::query()
             ->where('authenticatable_type', $actor->getMorphClass())
             ->where('authenticatable_id', $actor->getKey())
+            ->where('login_successful', true)
+            ->whereNull('logout_at')
             ->when($this->hasActivityLookupHashes(), fn (Builder $query): Builder => $query
                 ->where('ip_address_hash', $ipAddressHash)
                 ->where('user_agent_hash', $userAgentHash), fn (Builder $query): Builder => $query
@@ -146,6 +148,8 @@ final class UpdateLastSeenForActorAction
             $audit->authenticatable_type !== $actor->getMorphClass()
             || ! is_int($actorKey) && ! is_string($actorKey)
             || (string) $audit->authenticatable_id !== (string) $actorKey
+            || ! $audit->login_successful
+            || $audit->logout_at !== null
             || $audit->login_at === null
             || $audit->login_at->greaterThanOrEqualTo($trackedAt)
         ) {
