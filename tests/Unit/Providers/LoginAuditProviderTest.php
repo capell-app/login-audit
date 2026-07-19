@@ -12,8 +12,6 @@ use Capell\Admin\Support\Bridges\AdminBridgeRegistrar;
 use Capell\Admin\Support\CapellAdminManager;
 use Capell\Admin\Support\Extensions\ExtensionManagementSurfaceRegistry;
 use Capell\Core\Facades\CapellCore;
-use Capell\Core\Support\CapellCoreManager;
-use Capell\Core\Support\Packages\PackageSurfaceRegistrar;
 use Capell\Core\Support\Settings\SettingsSchemaRegistry;
 use Capell\LoginAudit\Bridges\LoginAuditAdminBridge;
 use Capell\LoginAudit\Extenders\LoginAuditUserSchemaExtender;
@@ -42,13 +40,6 @@ function resetLoginAuditAdminBridgeState(): void
     CapellAdmin::clearAdminSurfaceContributions();
 }
 
-function resetLoginAuditCoreSurfaceState(): void
-{
-    app()->forgetInstance(CapellCoreManager::class);
-    app()->forgetInstance(PackageSurfaceRegistrar::class);
-    CapellCore::clearResolvedInstance(CapellCoreManager::class);
-}
-
 it('declares its login audit provider for auth-context loading', function (): void {
     $manifest = json_decode(
         (string) file_get_contents(dirname(__DIR__, 3) . '/capell.json'),
@@ -60,7 +51,6 @@ it('declares its login audit provider for auth-context loading', function (): vo
 });
 
 it('registers login-audit bridges through package-neutral Capell extension points', function (): void {
-    resetLoginAuditCoreSurfaceState();
     CapellCore::forcePackageInstalled(LoginAuditServiceProvider::$packageName);
 
     $provider = new LoginAuditServiceProvider(app());
@@ -95,19 +85,20 @@ it('registers login-audit settings in the settings registry', function (): void 
 
 it('does not register admin surfaces when login-audit is not installed', function (): void {
     CapellCore::forcePackageInstalled(LoginAuditServiceProvider::$packageName, false);
-    app()->forgetInstance(CapellAdminManager::class);
-    CapellAdmin::clearResolvedInstance(CapellAdminManager::class);
+    resetLoginAuditAdminBridgeState();
 
-    $provider = new AdminServiceProvider(app());
-    $provider->register();
-    $provider->boot();
+    try {
+        $provider = new AdminServiceProvider(app());
+        $provider->register();
+        $provider->boot();
 
-    expect(CapellAdmin::getAdminSurfaceRegistry()->resources())
-        ->not->toContain(LoginAuditResource::class)
-        ->and(CapellAdmin::getDashboardFilamentWidgets(DashboardEnum::SystemHealth))
-        ->not->toContain(LoginAuditsFilamentWidget::class);
-
-    CapellCore::forcePackageInstalled(LoginAuditServiceProvider::$packageName);
+        expect(CapellAdmin::getAdminSurfaceRegistry()->resources())
+            ->not->toContain(LoginAuditResource::class)
+            ->and(CapellAdmin::getDashboardFilamentWidgets(DashboardEnum::SystemHealth))
+            ->not->toContain(LoginAuditsFilamentWidget::class);
+    } finally {
+        CapellCore::forcePackageInstalled(LoginAuditServiceProvider::$packageName);
+    }
 });
 
 it('registers admin surfaces when login-audit is installed', function (): void {
