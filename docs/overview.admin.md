@@ -20,11 +20,15 @@ Open **Login Audit** under package settings. Important controls are:
 - **Retention days** controls the daily vendor purge; new settings default to 90 days and are clamped to at least one day.
 - Suspicious detection can flag repeated failures, a success after recent failures from the same device, rapid country changes when location data exists, and optionally logins outside the configured usual hours. The admin form exposes the failed-attempt threshold/window and the unusual-time toggle; the remaining windows/hours come from deployment config.
 
+With a failed-attempt threshold of **5** and a window of **60 minutes**, attempts one to four remain ordinary failed records. The exact fifth record is processed after its database transaction commits, is marked suspicious, and produces one configured suspicious-login admin alert. Processing is keyed to that created record rather than a later row for the same account.
+
 Enabling a new-device, failed-login, or suspicious-login alert updates both the affected-user notification and the admin alert of that type. Geo-location lookup is off by default and is used only when the host supplies the optional geo-IP integration.
 
 ## Review and export access
 
 Go to **Users > Access Logs** to review the actor, success state, IP fingerprint, time, and optional user-agent, device, trusted, activity, logout, cleared, and location columns. Filters cover successful logins, date range, user-cleared entries, and trusted state. These fields report recorded state; this package's table does not provide an action to trust a device, revoke a session, or force a logout.
+
+For an investigation, follow the alert to detection evidence, filter Access Logs to the matching status and time range, locate the notified record ID, and compare the surrounding account, device, fingerprint, and location history. Confirm the activity with the account owner and record any response in your organisation's incident system; Login Audit provides the evidence trail, not case management.
 
 When the user-resource bridge is enabled in both Admin and Login Audit settings, a user's edit page shows recent login/failure/device/session counts and a read-only authentication history. The **active sessions** number means successful rows without a logout timestamp; it is not proof that the underlying session is still usable.
 

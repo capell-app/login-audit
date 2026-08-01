@@ -15,17 +15,14 @@ use Capell\LoginAudit\Actions\EraseLoginAuditPrivacyDataAction;
 use Capell\LoginAudit\Actions\SendLoginAuditAdminAlertAction;
 use Capell\LoginAudit\Filament\Settings\LoginAuditSettingsSchema;
 use Capell\LoginAudit\Http\Middleware\UserActivityMiddleware;
-use Capell\LoginAudit\Listeners\DetectSuspiciousLoginFromAuthEvent;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Observers\LoginAuditObserver;
+use Capell\LoginAudit\Observers\ProcessCreatedLoginAuditObserver;
 use Capell\LoginAudit\Policies\LoginAuditPolicy;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
-use Illuminate\Auth\Events\Failed;
-use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Override;
@@ -71,7 +68,6 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
                 ->registerPolicies()
                 ->registerSettings()
                 ->syncSettings()
-                ->registerEventListeners()
                 ->registerNotificationGroups()
                 ->registerPrivacyCenterContributors()
                 ->registerProtectedTables()
@@ -85,7 +81,10 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
             return;
         }
 
-        VendorLoginAudit::observe(LoginAuditObserver::class);
+        VendorLoginAudit::observe([
+            LoginAuditObserver::class,
+            ProcessCreatedLoginAuditObserver::class,
+        ]);
     }
 
     #[Override]
@@ -129,14 +128,6 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
     {
         ApplyLoginAuditSettingsAction::run();
         $this->syncVendorAuthenticationLogConfiguration();
-
-        return $this;
-    }
-
-    private function registerEventListeners(): self
-    {
-        Event::listen(Login::class, DetectSuspiciousLoginFromAuthEvent::class);
-        Event::listen(Failed::class, DetectSuspiciousLoginFromAuthEvent::class);
 
         return $this;
     }

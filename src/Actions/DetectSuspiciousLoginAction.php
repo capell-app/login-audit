@@ -47,15 +47,17 @@ final class DetectSuspiciousLoginAction
      */
     private function multipleFailedLogins(LoginAudit $loginAudit): array
     {
-        if ($loginAudit->login_successful) {
+        $loginAt = $loginAudit->login_at;
+
+        if ($loginAudit->login_successful || $loginAt === null) {
             return [];
         }
 
         $threshold = max(2, $this->integerConfig('login-audit.suspicious.failed_login_threshold', 5));
         $windowMinutes = max(1, $this->integerConfig('login-audit.suspicious.failed_login_window_minutes', 60));
-        $failedAttempts = $this->actorQuery($loginAudit)
+        $failedAttempts = $this->actorHistoryQuery($loginAudit)
             ->where('login_successful', false)
-            ->where('login_at', '>=', now()->subMinutes($windowMinutes))
+            ->where('login_at', '>=', $loginAt->subMinutes($windowMinutes))
             ->count();
 
         if ($failedAttempts < $threshold) {
@@ -66,7 +68,10 @@ final class DetectSuspiciousLoginAction
             'type' => 'multiple_failed_logins',
             'count' => $failedAttempts,
             'window_minutes' => $windowMinutes,
-            'message' => sprintf('%d failed login attempts in %d minutes', $failedAttempts, $windowMinutes),
+            'message' => (string) __('capell-login-audit::detection.multiple_failed_logins', [
+                'count' => $failedAttempts,
+                'minutes' => $windowMinutes,
+            ]),
         ]];
     }
 
@@ -76,16 +81,17 @@ final class DetectSuspiciousLoginAction
     private function successfulLoginAfterFailedDeviceAttempt(LoginAudit $loginAudit): array
     {
         $deviceId = $loginAudit->getAttribute('device_id');
+        $loginAt = $loginAudit->login_at;
 
-        if (! $loginAudit->login_successful || blank($deviceId)) {
+        if (! $loginAudit->login_successful || blank($deviceId) || $loginAt === null) {
             return [];
         }
 
         $windowHours = max(1, $this->integerConfig('login-audit.suspicious.failed_device_window_hours', 24));
-        $hadRecentFailedAttempt = $this->actorQuery($loginAudit)
+        $hadRecentFailedAttempt = $this->actorHistoryQuery($loginAudit)
             ->where('login_successful', false)
             ->where('device_id', $deviceId)
-            ->where('login_at', '>=', now()->subHours($windowHours))
+            ->where('login_at', '>=', $loginAt->subHours($windowHours))
             ->exists();
 
         if (! $hadRecentFailedAttempt) {
@@ -96,7 +102,7 @@ final class DetectSuspiciousLoginAction
             'type' => 'successful_login_after_failed_device_attempt',
             'device_id' => $deviceId,
             'window_hours' => $windowHours,
-            'message' => 'Successful login followed recent failed attempts from the same device',
+            'message' => (string) __('capell-login-audit::detection.successful_login_after_failed_device_attempt'),
         ]];
     }
 
@@ -106,15 +112,16 @@ final class DetectSuspiciousLoginAction
     private function rapidLocationChange(LoginAudit $loginAudit): array
     {
         $location = $loginAudit->location;
+        $loginAt = $loginAudit->login_at;
 
-        if (! is_array($location) || blank($location['country'] ?? null)) {
+        if (! is_array($location) || blank($location['country'] ?? null) || $loginAt === null) {
             return [];
         }
 
         $windowMinutes = max(1, $this->integerConfig('login-audit.suspicious.location_window_minutes', 60));
-        $countries = $this->actorQuery($loginAudit)
+        $countries = $this->actorHistoryQuery($loginAudit)
             ->where('login_successful', true)
-            ->where('login_at', '>=', now()->subMinutes($windowMinutes))
+            ->where('login_at', '>=', $loginAt->subMinutes($windowMinutes))
             ->whereNotNull('location')
             ->get()
             ->pluck('location.country')
@@ -130,7 +137,7 @@ final class DetectSuspiciousLoginAction
             'type' => 'rapid_location_change',
             'countries' => $countries->all(),
             'window_minutes' => $windowMinutes,
-            'message' => 'Login from multiple countries within the configured window',
+            'message' => (string) __('capell-login-audit::detection.rapid_location_change'),
         ]];
     }
 
@@ -153,18 +160,37 @@ final class DetectSuspiciousLoginAction
         return [[
             'type' => 'unusual_login_time',
             'hour' => $loginHour,
-            'message' => sprintf('Login at unusual time: %d:00', $loginHour),
+            'message' => (string) __('capell-login-audit::detection.unusual_login_time', [
+                'hour' => $loginHour,
+            ]),
         ]];
     }
 
     /**
      * @return Builder<LoginAudit>
      */
-    private function actorQuery(LoginAudit $loginAudit): Builder
+    private function actorHistoryQuery(LoginAudit $loginAudit): Builder
     {
-        return LoginAudit::query()
+        $query = $loginAudit->newQuery()
             ->where('authenticatable_type', $loginAudit->authenticatable_type)
             ->where('authenticatable_id', $loginAudit->authenticatable_id);
+
+        $loginAt = $loginAudit->login_at;
+        $recordKey = $loginAudit->getKey();
+
+        if ($loginAt === null || (! is_int($recordKey) && ! is_string($recordKey))) {
+            return $query->whereKey($recordKey);
+        }
+
+        return $query->where(function (Builder $historyQuery) use ($loginAt, $recordKey): void {
+            $historyQuery
+                ->where('login_at', '<', $loginAt)
+                ->orWhere(function (Builder $sameTimeQuery) use ($loginAt, $recordKey): void {
+                    $sameTimeQuery
+                        ->where('login_at', $loginAt)
+                        ->where($sameTimeQuery->getModel()->getKeyName(), '<=', $recordKey);
+                });
+        });
     }
 
     private function integerConfig(string $key, int $fallback): int

@@ -60,7 +60,17 @@ This guide is for owners and operators who watch sign-in activity. Login Audit r
 4. Turn on **Check Unusual Login Times** only if your team signs in within predictable hours.
 5. Save the settings.
 
+For example, a threshold of **5** and a window of **60 minutes** means the first four failed attempts remain ordinary failed-login records. The fifth failure for that account within the same 60-minute period is marked suspicious and raises the configured suspicious-login alert once for that exact record.
+
 ![A site owner configures retention, IP tracking, visibility, and the user-resource bridge for login audit data.](screenshots/login-audit-settings-screen.png)
+
+### How to investigate a suspicious-login alert
+
+1. Open the suspicious-login notification. Detection runs only after the matching access-log record has committed, so the notified record is available for review.
+2. Go to **Users > Access Logs** and filter to failed logins and the time range shown in the notification.
+3. Find the notified record ID, then compare the surrounding records for that account, device, IP fingerprint, and location.
+4. Contact the account owner to confirm the activity. If they do not recognise it, follow your incident process, such as resetting credentials and reviewing active sessions.
+5. Record the outcome outside Login Audit if your organisation requires an investigation log; this package supplies the authentication evidence but does not manage incident cases.
 
 ### How to control privacy and what is recorded
 

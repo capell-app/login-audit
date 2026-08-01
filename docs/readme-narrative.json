@@ -3,8 +3,10 @@
         "text": "Login Audit records authentication activity, detects suspicious sign-ins, and applies configurable retention and IP-address handling.",
         "evidence": [
             "src/Actions/DetectSuspiciousLoginAction.php",
+            "src/Actions/ProcessCreatedLoginAuditAction.php",
             "src/Actions/ResolveLoginAuditIpAddressAction.php",
             "tests/Feature/Auth/LoginAuditAuthEventsTest.php",
+            "tests/Feature/Auth/ProcessCreatedLoginAuditTest.php",
             "tests/Feature/Settings/LoginAuditSettingsTest.php"
         ]
     },
@@ -19,12 +21,14 @@
     },
     "whyItMatters": {
         "developers": {
-            "text": "Authentication listeners delegate recording, detection, privacy export, erasure, and retention to focused Actions.",
+            "text": "Authentication events record exact audit rows; an after-commit observer delegates each created identity to focused detection and alert Actions. Privacy export, erasure, and retention also remain Action-owned.",
             "evidence": [
                 "src/Providers/LoginAuditServiceProvider.php",
+                "src/Actions/ProcessCreatedLoginAuditAction.php",
                 "src/Actions/BuildLoginAuditPrivacyExportAction.php",
                 "src/Actions/EraseLoginAuditPrivacyDataAction.php",
-                "tests/Feature/LoginAuditPrivacyContributorTest.php"
+                "tests/Feature/LoginAuditPrivacyContributorTest.php",
+                "tests/Feature/Auth/ProcessCreatedLoginAuditTest.php"
             ]
         },
         "teams": {

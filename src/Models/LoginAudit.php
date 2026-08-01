@@ -6,6 +6,7 @@ namespace Capell\LoginAudit\Models;
 
 use Capell\LoginAudit\Database\Factories\LoginAuditFactory;
 use Capell\LoginAudit\Observers\LoginAuditObserver;
+use Capell\LoginAudit\Observers\ProcessCreatedLoginAuditObserver;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -62,7 +63,7 @@ use UnexpectedValueException;
  *
  * @mixin Model
  */
-#[ObservedBy(LoginAuditObserver::class)]
+#[ObservedBy([LoginAuditObserver::class, ProcessCreatedLoginAuditObserver::class])]
 class LoginAudit extends AuthenticationLog
 {
     /** @use HasFactory<LoginAuditFactory> */

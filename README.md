@@ -10,7 +10,7 @@ Login Audit records authentication activity, detects suspicious sign-ins, and ap
 
 Admins can filter and export login records, inspect recent activity, and receive alerts for configured suspicious-login conditions.
 
-Evidence: [`src/Actions/DetectSuspiciousLoginAction.php`](src/Actions/DetectSuspiciousLoginAction.php), [`src/Actions/ResolveLoginAuditIpAddressAction.php`](src/Actions/ResolveLoginAuditIpAddressAction.php), [`tests/Feature/Auth/LoginAuditAuthEventsTest.php`](tests/Feature/Auth/LoginAuditAuthEventsTest.php), [`tests/Feature/Settings/LoginAuditSettingsTest.php`](tests/Feature/Settings/LoginAuditSettingsTest.php), [`src/Actions/BuildLoginAuditsQueryAction.php`](src/Actions/BuildLoginAuditsQueryAction.php), [`src/Actions/BuildLoginAuditsCsvAction.php`](src/Actions/BuildLoginAuditsCsvAction.php), [`src/Actions/SendLoginAuditAdminAlertAction.php`](src/Actions/SendLoginAuditAdminAlertAction.php), [`tests/Feature/Filament/LoginAuditsTableTest.php`](tests/Feature/Filament/LoginAuditsTableTest.php).
+Evidence: [`src/Actions/DetectSuspiciousLoginAction.php`](src/Actions/DetectSuspiciousLoginAction.php), [`src/Actions/ProcessCreatedLoginAuditAction.php`](src/Actions/ProcessCreatedLoginAuditAction.php), [`src/Actions/ResolveLoginAuditIpAddressAction.php`](src/Actions/ResolveLoginAuditIpAddressAction.php), [`tests/Feature/Auth/LoginAuditAuthEventsTest.php`](tests/Feature/Auth/LoginAuditAuthEventsTest.php), [`tests/Feature/Auth/ProcessCreatedLoginAuditTest.php`](tests/Feature/Auth/ProcessCreatedLoginAuditTest.php), [`tests/Feature/Settings/LoginAuditSettingsTest.php`](tests/Feature/Settings/LoginAuditSettingsTest.php), [`src/Actions/BuildLoginAuditsQueryAction.php`](src/Actions/BuildLoginAuditsQueryAction.php), [`src/Actions/BuildLoginAuditsCsvAction.php`](src/Actions/BuildLoginAuditsCsvAction.php), [`src/Actions/SendLoginAuditAdminAlertAction.php`](src/Actions/SendLoginAuditAdminAlertAction.php), [`tests/Feature/Filament/LoginAuditsTableTest.php`](tests/Feature/Filament/LoginAuditsTableTest.php).
 
 Status details:
 
@@ -23,11 +23,11 @@ Status details:
 
 ## Why It Matters
 
-**For developers:** Authentication listeners delegate recording, detection, privacy export, erasure, and retention to focused Actions.
+**For developers:** Authentication events record exact audit rows; an after-commit observer delegates each created identity to focused detection and alert Actions. Privacy export, erasure, and retention also remain Action-owned.
 
 **For teams:** Operators get an evidence trail for account access and a practical way to investigate unusual sign-in activity.
 
-Evidence: [`src/Providers/LoginAuditServiceProvider.php`](src/Providers/LoginAuditServiceProvider.php), [`src/Actions/BuildLoginAuditPrivacyExportAction.php`](src/Actions/BuildLoginAuditPrivacyExportAction.php), [`src/Actions/EraseLoginAuditPrivacyDataAction.php`](src/Actions/EraseLoginAuditPrivacyDataAction.php), [`tests/Feature/LoginAuditPrivacyContributorTest.php`](tests/Feature/LoginAuditPrivacyContributorTest.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`src/Actions/DetectSuspiciousLoginAction.php`](src/Actions/DetectSuspiciousLoginAction.php), [`tests/Unit/LoginAuditFilamentCoverageTest.php`](tests/Unit/LoginAuditFilamentCoverageTest.php).
+Evidence: [`src/Providers/LoginAuditServiceProvider.php`](src/Providers/LoginAuditServiceProvider.php), [`src/Actions/ProcessCreatedLoginAuditAction.php`](src/Actions/ProcessCreatedLoginAuditAction.php), [`src/Actions/BuildLoginAuditPrivacyExportAction.php`](src/Actions/BuildLoginAuditPrivacyExportAction.php), [`src/Actions/EraseLoginAuditPrivacyDataAction.php`](src/Actions/EraseLoginAuditPrivacyDataAction.php), [`tests/Feature/LoginAuditPrivacyContributorTest.php`](tests/Feature/LoginAuditPrivacyContributorTest.php), [`tests/Feature/Auth/ProcessCreatedLoginAuditTest.php`](tests/Feature/Auth/ProcessCreatedLoginAuditTest.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`src/Actions/DetectSuspiciousLoginAction.php`](src/Actions/DetectSuspiciousLoginAction.php), [`tests/Unit/LoginAuditFilamentCoverageTest.php`](tests/Unit/LoginAuditFilamentCoverageTest.php).
 
 ## Screens And Workflow
 
@@ -37,12 +37,12 @@ Screenshot contract: `docs/screenshots.json`.
 
 ![Authentication log table filters](docs/screenshots/login-audit-table-filters.png)
 
-- Authentication logs admin index (admin, required).
-- Authentication log table filters (admin, required).
-- Dashboard widget (admin, required).
-- Authentication log settings screen (admin, required).
-- User edit access summary (frontend, required).
-- User authentication logs relation manager (frontend, required).
+- Authentication logs admin index (admin, required evidence).
+- Authentication log table filters (admin, required evidence).
+- Dashboard widget (admin, required evidence).
+- Authentication log settings screen (admin, required evidence).
+- User edit access summary (frontend, required evidence).
+- User authentication logs relation manager (frontend, required evidence).
 
 ## Technical Shape
 
@@ -54,10 +54,10 @@ Screenshot contract: `docs/screenshots.json`.
 - Models: `LoginAudit`.
 - Filament classes: `LoginAuditAdminPanelExtender`, `LoginAuditResource`, `LoginAuditsTable`, `LoginAuditsRelationManager`, `LoginAuditDashboardSettingsContributor`, `LoginAuditSettingsSchema`, `LoginAuditsFilamentWidget`.
 - Policies: `LoginAuditPolicy`.
-- Listeners: `DetectSuspiciousLoginFromAuthEvent`.
-- Actions: `ApplyLoginAuditSettingsAction`, `BuildLoginAuditPrivacyExportAction`, `BuildLoginAuditsCsvAction`, `BuildLoginAuditsQueryAction`, `DetectSuspiciousLoginAction`, `EraseLoginAuditPrivacyDataAction`, `RecordLoginAuditPurgeAction`, `ResolveLoginAuditIpAddressAction`, `SendLoginAuditAdminAlertAction`, `ShouldTrackAdminActivityAction`, `ShouldTrackUserIpAddressesAction`, `UpdateLastSeenForActorAction`.
+- Actions: `ApplyLoginAuditSettingsAction`, `BuildLoginAuditPrivacyExportAction`, `BuildLoginAuditsCsvAction`, `BuildLoginAuditsQueryAction`, `DetectSuspiciousLoginAction`, `EraseLoginAuditPrivacyDataAction`, `ProcessCreatedLoginAuditAction`, `RecordLoginAuditPurgeAction`, `ResolveLoginAuditIpAddressAction`, `SendLoginAuditAdminAlertAction`, `ShouldTrackAdminActivityAction`, `ShouldTrackUserIpAddressesAction`, `and 1 more`.
+- Data objects: `LoginAuditRecordIdentityData`, `ProcessedLoginAuditData`.
 - Manifest action API: `applyLoginAuditSettings: Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction`, `buildLoginAuditsCsv: Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction`, `buildLoginAuditsQuery: Capell\LoginAudit\Actions\BuildLoginAuditsQueryAction`, `detectSuspiciousLogin: Capell\LoginAudit\Actions\DetectSuspiciousLoginAction`, `recordLoginAuditPurge: Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction`, `resolveLoginAuditIpAddress: Capell\LoginAudit\Actions\ResolveLoginAuditIpAddressAction`, `sendLoginAuditAdminAlert: Capell\LoginAudit\Actions\SendLoginAuditAdminAlertAction`, `shouldTrackAdminActivity: Capell\LoginAudit\Actions\ShouldTrackAdminActivityAction`, `shouldTrackUserIpAddresses: Capell\LoginAudit\Actions\ShouldTrackUserIpAddressesAction`, `updateLastSeenForActor: Capell\LoginAudit\Actions\UpdateLastSeenForActorAction`.
-- Scheduled commands: `authentication-log:purge (daily)`.
+- Scheduled commands: `authentication-log:purge (daily; package registered)`.
 - Manifest contributions: `admin-resource: Capell\LoginAudit\Manifest\LoginAuditAdminResourcesContribution`, `dashboard-widget: Capell\LoginAudit\Manifest\LoginAuditDashboardFilamentWidgetContribution`, `health-check: Capell\LoginAudit\Manifest\LoginAuditHealthContribution`, `model: Capell\LoginAudit\Manifest\LoginAuditModelsContribution`, `permission: Capell\LoginAudit\Manifest\LoginAuditPermissionsContribution`, `scheduled-job: Capell\LoginAudit\Manifest\LoginAuditPurgeScheduleContribution`, `setting: Capell\LoginAudit\Manifest\LoginAuditSettingsContribution`.
 - Health checks: `Capell\LoginAudit\Health\LoginAuditHealthCheck`.
 
@@ -67,7 +67,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Models: `LoginAudit`.
 - Migration files: `2026_05_10_190857_01_create_login_audit_table.php`, `2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: retention is scheduled through `authentication-log:purge` (daily).
+- Deletion/retention behaviour: retention is scheduled through `authentication-log:purge` (daily; registered by the package provider).
 
 ## Install Impact
 
@@ -79,7 +79,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Database changes: package migrations are declared.
 - Config: `config/login-audit.php`.
 - Settings: `Capell\LoginAudit\Settings\LoginAuditSettings`.
-- Queues or schedules: scheduled commands `authentication-log:purge (daily)`.
+- Queues or schedules: scheduled commands `authentication-log:purge (daily; package registered)`.
 - Cache tags: none declared.
 - Commands: none declared.
 
@@ -88,7 +88,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Keep required Capell packages on compatible v4 releases: `capell-app/admin`.
 - Run migrations before opening package resources or public routes.
 - Review package configuration before production-like verification: `config/login-audit.php`, `Capell\LoginAudit\Settings\LoginAuditSettings`.
-- Register the host scheduler so these declared commands run at their documented frequencies: `authentication-log:purge (daily)`.
+- Keep the host Laravel scheduler running so package-registered schedules can execute: `authentication-log:purge (daily; package registered)`.
 
 ## Troubleshooting
 
@@ -102,7 +102,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 1. Install the package: `composer require capell-app/login-audit`.
 2. Run the required setup: `php artisan migrate`.
-3. Open the Authentication logs admin index and confirm the admin workflow loads.
+3. Open the package admin surface at `/screenshot-fixtures/login-audit/login-audits-admin-index` and confirm Login Audit is available.
 
 ## Next Steps
 
