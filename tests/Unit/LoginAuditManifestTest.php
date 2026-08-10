@@ -62,7 +62,9 @@ it('declares the login audit extension surfaces in the manifest', function (): v
         ->and(data_get($manifest, 'database.requiredTables', []))->toBe(['login_audit'])
         ->and($manifest['settings'] ?? [])->toContain(LoginAuditSettings::class)
         ->and($manifest['permissions'] ?? [])->toContain('View:LoginAudit')
+        ->and($manifest['permissions'] ?? [])->toContain('Approve:TwoFactorReset')
         ->and(data_get($manifest, 'security.adminSurface.permissions', []))->toContain('View:LoginAudit')
+        ->and(data_get($manifest, 'security.adminSurface.permissions', []))->toContain('Approve:TwoFactorReset')
         ->and(data_get($manifest, 'contributionTraceability.deferredContributions'))->toBe([])
         ->and(data_get($manifest, 'actions.buildLoginAuditsQuery'))->toBe(BuildLoginAuditsQueryAction::class);
 
@@ -92,7 +94,7 @@ it('declares the login audit extension surfaces in the manifest', function (): v
         [
             'type' => 'permission',
             'class' => LoginAuditPermissionsContribution::class,
-            'permissions' => ['View:LoginAudit'],
+            'permissions' => ['View:LoginAudit', 'Approve:TwoFactorReset'],
         ],
         [
             'type' => 'scheduled-job',

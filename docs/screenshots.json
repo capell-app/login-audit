@@ -91,6 +91,25 @@
             "covers": [
                 "packages/login-audit/src/Filament/Resources/Users/RelationManagers/LoginAuditsRelationManager.php"
             ]
+        },
+        {
+            "id": "login-audit-admin-sidebar-menu-open",
+            "title": "Authentication logs admin index with admin sidebar menu open.",
+            "package": "login-audit",
+            "surface": "admin",
+            "targetType": "admin-surface",
+            "target": "LoginAuditResource",
+            "required": false,
+            "url": "/screenshot-fixtures/login-audit/login-audits-admin-index",
+            "notes": "Captured in the Laravel 13 demo harness after publishing the package migration and seeding three login audit rows. Capture this same admin surface with the fully collapsible sidebar opened.",
+            "screenshotPath": "packages/login-audit/docs/screenshots/login-audit-admin-sidebar-menu-open.png",
+            "useCase": "An administrator reviews successful and failed authentication events for the demo admin user.",
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                }
+            ]
         }
     ]
 }

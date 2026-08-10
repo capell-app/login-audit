@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /** @contract-migration-approved Drops the plaintext ip_address column after backfilling ip_address_hash above; the raw value is a privacy liability we intentionally stop storing. */
     public function up(): void
     {
         $tableName = $this->tableName();

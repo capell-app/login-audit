@@ -94,6 +94,12 @@ final class LoginAuditSettingsSchema implements HasSchema
                             ->label(__('capell-login-audit::settings.enable_user_resource_bridge')),
                         'capell-login-audit::settings.enable_user_resource_bridge_helper',
                     ),
+                    HelperText::apply(
+                        Toggle::make('allow_staff_approved_two_factor_resets')
+                            ->label(__('capell-login-audit::settings.allow_staff_approved_two_factor_resets')),
+                        __('capell-login-audit::settings.allow_staff_approved_two_factor_resets_helper'),
+                        false,
+                    ),
                     TextEntry::make('last_purged_at')
                         ->label(__('capell-login-audit::settings.last_purged_at'))
                         ->state(fn (?string $state): string => $state ?: (string) __('capell-login-audit::settings.never_purged')),

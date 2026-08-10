@@ -40,6 +40,8 @@ final class LoginAuditSettings extends Settings implements SettingsContract
 
     public bool $enable_user_resource_bridge = true;
 
+    public bool $allow_staff_approved_two_factor_resets = false;
+
     public static function group(): string
     {
         return 'login_audit';

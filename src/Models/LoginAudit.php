@@ -23,6 +23,9 @@ use UnexpectedValueException;
  * @property string|null $ip_address_hash
  * @property string|null $user_agent
  * @property string|null $user_agent_hash
+ * @property string|null $device_id
+ * @property string|null $device_name
+ * @property bool $is_trusted
  * @property CarbonImmutable|null $login_at
  * @property bool $login_successful
  * @property CarbonImmutable|null $logout_at

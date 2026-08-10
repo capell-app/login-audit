@@ -73,7 +73,7 @@ it('builds the login audit settings schema controls', function (): void {
     $childComponents = rawLoginAuditSettingsChildComponents($components[0]);
 
     expect($childComponents)
-        ->toHaveCount(15)
+        ->toHaveCount(16)
         ->and(array_map(
             static fn (object $component): string => $component::class,
             $childComponents,
@@ -87,6 +87,7 @@ it('builds the login audit settings schema controls', function (): void {
             Toggle::class,
             TextInput::class,
             TextInput::class,
+            Toggle::class,
             Toggle::class,
             Toggle::class,
             Toggle::class,

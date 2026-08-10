@@ -218,8 +218,23 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
     {
         Config::set('authentication-log.table_name', config('login-audit.table_name', 'login_audit'));
         Config::set('authentication-log.db_connection', config('login-audit.db_connection'));
-        Config::set('authentication-log.events', config('login-audit.events', []));
-        Config::set('authentication-log.listeners', config('login-audit.listeners', []));
+        // The first sync runs in registeringPackage(), before this package's own
+        // config has merged. Overwriting the vendor listener/event maps with []
+        // at that point makes rappasoft's provider fall back to its stock
+        // listeners, whose IP+UA lookup queries the plaintext ip_address column
+        // this package's drop_plaintext_ip migration removes. Only overwrite
+        // once the merged values actually exist.
+        $events = config('login-audit.events');
+
+        if (is_array($events) && $events !== []) {
+            Config::set('authentication-log.events', $events);
+        }
+
+        $listeners = config('login-audit.listeners');
+
+        if (is_array($listeners) && $listeners !== []) {
+            Config::set('authentication-log.listeners', $listeners);
+        }
         Config::set('authentication-log.notifications', config('login-audit.notifications', []));
         Config::set('authentication-log.suspicious', config('login-audit.suspicious', []));
         Config::set('authentication-log.purge', config('login-audit.purge', 365));

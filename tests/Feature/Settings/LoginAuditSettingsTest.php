@@ -56,6 +56,7 @@ function defaultLoginAuditSettingsForSettingsTest(): array
         'alert_suspicious_logins' => true,
         'last_purged_at' => null,
         'enable_user_resource_bridge' => true,
+        'allow_staff_approved_two_factor_resets' => false,
     ];
 }
 

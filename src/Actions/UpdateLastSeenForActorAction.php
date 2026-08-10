@@ -22,7 +22,8 @@ final class UpdateLastSeenForActorAction
 
     private const string SESSION_CACHE_PREFIX = 'capell-login-audit.last-seen-audit.';
 
-    private static ?bool $hasActivityLookupHashes = null;
+    /** @var array<string, bool> */
+    private static array $hasActivityLookupHashes = [];
 
     public function handle(Model $actor, Request $request, ?CarbonImmutable $now = null): ?LoginAudit
     {
@@ -205,13 +206,21 @@ final class UpdateLastSeenForActorAction
 
     private function hasActivityLookupHashes(): bool
     {
-        if (self::$hasActivityLookupHashes !== null) {
-            return self::$hasActivityLookupHashes;
+        $model = new LoginAudit;
+        $connection = $model->getConnection();
+        // Keyed by connection + database: tests clone and swap databases within
+        // one process, so a process-lifetime boolean cached against an earlier
+        // (possibly unmigrated) database poisons every later lookup with the
+        // wrong column set.
+        $cacheKey = $connection->getName() . ':' . $connection->getDatabaseName();
+
+        if (array_key_exists($cacheKey, self::$hasActivityLookupHashes)) {
+            return self::$hasActivityLookupHashes[$cacheKey];
         }
 
-        $tableName = (new LoginAudit)->getTable();
+        $tableName = $model->getTable();
 
-        return self::$hasActivityLookupHashes = Schema::hasColumn($tableName, 'ip_address_hash')
+        return self::$hasActivityLookupHashes[$cacheKey] = Schema::hasColumn($tableName, 'ip_address_hash')
             && Schema::hasColumn($tableName, 'user_agent_hash');
     }
 }

@@ -58,7 +58,7 @@
         {
             "type": "permission",
             "class": "Capell\\LoginAudit\\Manifest\\LoginAuditPermissionsContribution",
-            "permissions": ["View:LoginAudit"]
+            "permissions": ["View:LoginAudit", "Approve:TwoFactorReset"]
         },
         {
             "type": "scheduled-job",
@@ -96,7 +96,7 @@
         "updateLastSeenForActor": "Capell\\LoginAudit\\Actions\\UpdateLastSeenForActorAction"
     },
     "settings": ["Capell\\LoginAudit\\Settings\\LoginAuditSettings"],
-    "permissions": ["View:LoginAudit"],
+    "permissions": ["View:LoginAudit", "Approve:TwoFactorReset"],
     "capabilities": [
         "login-audit",
         "login-audit-admin",
@@ -135,7 +135,7 @@
         },
         "adminSurface": {
             "authorization": "permissions",
-            "permissions": ["View:LoginAudit"]
+            "permissions": ["View:LoginAudit", "Approve:TwoFactorReset"]
         }
     },
     "performance": {

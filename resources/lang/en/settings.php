@@ -21,6 +21,8 @@ return [
     'alert_suspicious_login_title' => 'Suspicious login detected',
     'alert_suspicious_logins' => 'Alert on Suspicious Logins',
     'alert_suspicious_logins_helper' => 'Sends Capell admin alerts and vendor suspicious-activity notifications when detection marks an audit row suspicious.',
+    'allow_staff_approved_two_factor_resets' => 'Allow Staff-approved 2FA Resets',
+    'allow_staff_approved_two_factor_resets_helper' => 'Allows a verified customer request to be approved by an operator with the dedicated two-factor reset permission. Keep disabled unless the host application provides the complete request, notification, approval, and audit workflow.',
     'check_unusual_login_times' => 'Check Unusual Login Times',
     'check_unusual_login_times_helper' => 'Marks logins outside the standard 09:00-17:00 window as suspicious. Leave disabled unless the site has predictable operator access hours.',
     'device' => 'Device',
