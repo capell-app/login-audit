@@ -3,6 +3,8 @@
     "composerName": "capell-app/login-audit",
     "generatedFor": "deployment-screenshot-runner",
     "requiresInstalledPackage": true,
+    "auditStatus": "authentic-installed-app-captured",
+    "auditReason": "Required Marketplace evidence is captured from the real installed Login Audit Filament resource after runner-owned deterministic setup.",
     "outputDirectory": "packages/login-audit/docs/screenshots",
     "entries": [
         {
@@ -13,8 +15,12 @@
             "targetType": "admin-surface",
             "target": "LoginAuditResource",
             "required": true,
-            "url": "/screenshot-fixtures/login-audit/login-audits-admin-index",
-            "notes": "Captured in the Laravel 13 demo harness after publishing the package migration and seeding three login audit rows.",
+            "url": "/login-audit/login-audits",
+            "scenario": "admin-index",
+            "waitFor": "table",
+            "user": "admin",
+            "evidenceKind": "installed-app-filament-capture",
+            "notes": "Captured from the real installed LoginAuditResource after runner-owned setup creates deterministic redacted authentication events.",
             "screenshotPath": "packages/login-audit/docs/screenshots/login-audits-admin-index.png",
             "useCase": "An administrator reviews successful and failed authentication events for the demo admin user."
         },

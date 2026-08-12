@@ -37,23 +37,25 @@ Screenshot contract: `docs/screenshots.json`.
 
 ![Authentication log table filters](docs/screenshots/login-audit-table-filters.png)
 
-- Authentication logs admin index (admin, required evidence).
+- Authentication logs admin index (admin, required authentic evidence).
 - Authentication log table filters (admin, required evidence).
 - Dashboard widget (admin, required evidence).
 - Authentication log settings screen (admin, required evidence).
 - User edit access summary (frontend, required evidence).
 - User authentication logs relation manager (frontend, required evidence).
+- Authentication logs admin index with admin sidebar menu open (admin, supplementary evidence).
 
 ## Technical Shape
 
 - Service providers: `Capell\LoginAudit\Providers\LoginAuditServiceProvider`, `Capell\LoginAudit\Providers\AdminServiceProvider`.
 - Config files: `packages/login-audit/config/login-audit.php`.
 - Migrations: `packages/login-audit/database/migrations/2026_05_10_190857_01_create_login_audit_table.php`, `packages/login-audit/database/migrations/2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `packages/login-audit/database/migrations/2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`.
-- Settings migrations: `packages/login-audit/database/settings/2026_05_10_190858_01_add_login_audit_settings.php`, `packages/login-audit/database/settings/2026_06_06_000001_add_login_audit_suspicious_detection_settings.php`, `packages/login-audit/database/settings/2026_06_06_000002_add_login_audit_alert_settings.php`, `packages/login-audit/database/settings/2026_06_06_000003_add_login_audit_geo_location_setting.php`.
+- Settings migrations: `packages/login-audit/database/settings/2026_05_10_190858_01_add_login_audit_settings.php`, `packages/login-audit/database/settings/2026_06_06_000001_add_login_audit_suspicious_detection_settings.php`, `packages/login-audit/database/settings/2026_06_06_000002_add_login_audit_alert_settings.php`, `packages/login-audit/database/settings/2026_06_06_000003_add_login_audit_geo_location_setting.php`, `packages/login-audit/database/settings/2026_08_05_000001_add_two_factor_reset_setting.php`.
 - Settings classes: `LoginAuditSettings`.
 - Models: `LoginAudit`.
 - Filament classes: `LoginAuditAdminPanelExtender`, `LoginAuditResource`, `LoginAuditsTable`, `LoginAuditsRelationManager`, `LoginAuditDashboardSettingsContributor`, `LoginAuditSettingsSchema`, `LoginAuditsFilamentWidget`.
 - Policies: `LoginAuditPolicy`.
+- Listeners: `LogoutListener`, `OtherDeviceLogoutListener`.
 - Actions: `ApplyLoginAuditSettingsAction`, `BuildLoginAuditPrivacyExportAction`, `BuildLoginAuditsCsvAction`, `BuildLoginAuditsQueryAction`, `DetectSuspiciousLoginAction`, `EraseLoginAuditPrivacyDataAction`, `ProcessCreatedLoginAuditAction`, `RecordLoginAuditPurgeAction`, `ResolveLoginAuditIpAddressAction`, `SendLoginAuditAdminAlertAction`, `ShouldTrackAdminActivityAction`, `ShouldTrackUserIpAddressesAction`, `and 1 more`.
 - Data objects: `LoginAuditRecordIdentityData`, `ProcessedLoginAuditData`.
 - Manifest action API: `applyLoginAuditSettings: Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction`, `buildLoginAuditsCsv: Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction`, `buildLoginAuditsQuery: Capell\LoginAudit\Actions\BuildLoginAuditsQueryAction`, `detectSuspiciousLogin: Capell\LoginAudit\Actions\DetectSuspiciousLoginAction`, `recordLoginAuditPurge: Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction`, `resolveLoginAuditIpAddress: Capell\LoginAudit\Actions\ResolveLoginAuditIpAddressAction`, `sendLoginAuditAdminAlert: Capell\LoginAudit\Actions\SendLoginAuditAdminAlertAction`, `shouldTrackAdminActivity: Capell\LoginAudit\Actions\ShouldTrackAdminActivityAction`, `shouldTrackUserIpAddresses: Capell\LoginAudit\Actions\ShouldTrackUserIpAddressesAction`, `updateLastSeenForActor: Capell\LoginAudit\Actions\UpdateLastSeenForActorAction`.
@@ -74,7 +76,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Required packages: `capell-app/admin`.
 - Admin navigation: declares `admin-resource: LoginAuditAdminResourcesContribution`; each Filament page or resource controls its own navigation visibility.
 - Admin/editor extensions: `dashboard-widget: LoginAuditDashboardFilamentWidgetContribution`.
-- Permissions: `View:LoginAudit`.
+- Permissions: `View:LoginAudit`, `Approve:TwoFactorReset`.
 - Public routes: none declared.
 - Database changes: package migrations are declared.
 - Config: `config/login-audit.php`.
@@ -102,7 +104,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 1. Install the package: `composer require capell-app/login-audit`.
 2. Run the required setup: `php artisan migrate`.
-3. Open the package admin surface at `/screenshot-fixtures/login-audit/login-audits-admin-index` and confirm Login Audit is available.
+3. Open the package admin surface at `/login-audit/login-audits` and confirm Login Audit is available.
 
 ## Next Steps
 
