@@ -45,6 +45,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
                 '2026_05_10_190857_01_create_login_audit_table',
                 '2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table',
                 '2026_07_10_000001_drop_plaintext_ip_from_login_audit_table',
+                '2026_08_12_000001_repair_legacy_login_audit_schema',
             ]);
     }
 

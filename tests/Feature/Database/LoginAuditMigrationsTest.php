@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 it('loads the package-owned authentication log table migration', function (): void {
@@ -37,6 +38,29 @@ it('creates the final authentication log schema with a custom table name', funct
             'authenticatable_id',
             'login_at',
         ]))->toBeTrue();
+
+    Schema::dropIfExists($tableName);
+});
+
+it('repairs the legacy vendor authentication log schema adopted by the package', function (): void {
+    $tableName = 'legacy_login_audit';
+
+    config()->set('login-audit.table_name', $tableName);
+    Schema::dropIfExists($tableName);
+    Schema::create($tableName, function (Blueprint $table): void {
+        $table->id();
+        $table->morphs('authenticatable');
+        $table->timestamp('login_at')->nullable();
+        $table->timestamp('last_activity_at')->nullable();
+    });
+
+    $migrationPath = dirname(__DIR__, 3) . '/database/migrations';
+    $repairMigration = include $migrationPath . '/2026_08_12_000001_repair_legacy_login_audit_schema.php';
+
+    $repairMigration->up();
+    $repairMigration->up();
+
+    expect(Schema::hasColumn($tableName, 'last_seen_at'))->toBeTrue();
 
     Schema::dropIfExists($tableName);
 });
