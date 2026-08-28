@@ -49,7 +49,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 - Service providers: `Capell\LoginAudit\Providers\LoginAuditServiceProvider`, `Capell\LoginAudit\Providers\AdminServiceProvider`.
 - Config files: `packages/login-audit/config/login-audit.php`.
-- Migrations: `packages/login-audit/database/migrations/2026_05_10_190857_01_create_login_audit_table.php`, `packages/login-audit/database/migrations/2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `packages/login-audit/database/migrations/2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`.
+- Migrations: `packages/login-audit/database/migrations/2026_05_10_190857_01_create_login_audit_table.php`, `packages/login-audit/database/migrations/2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `packages/login-audit/database/migrations/2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`, `packages/login-audit/database/migrations/2026_08_12_000001_repair_legacy_login_audit_schema.php`.
 - Settings migrations: `packages/login-audit/database/settings/2026_05_10_190858_01_add_login_audit_settings.php`, `packages/login-audit/database/settings/2026_06_06_000001_add_login_audit_suspicious_detection_settings.php`, `packages/login-audit/database/settings/2026_06_06_000002_add_login_audit_alert_settings.php`, `packages/login-audit/database/settings/2026_06_06_000003_add_login_audit_geo_location_setting.php`, `packages/login-audit/database/settings/2026_08_05_000001_add_two_factor_reset_setting.php`.
 - Settings classes: `LoginAuditSettings`.
 - Models: `LoginAudit`.
@@ -67,7 +67,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 - Required tables: `login_audit`.
 - Models: `LoginAudit`.
-- Migration files: `2026_05_10_190857_01_create_login_audit_table.php`, `2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`.
+- Migration files: `2026_05_10_190857_01_create_login_audit_table.php`, `2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`, `2026_08_12_000001_repair_legacy_login_audit_schema.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: retention is scheduled through `authentication-log:purge` (daily; registered by the package provider).
 
