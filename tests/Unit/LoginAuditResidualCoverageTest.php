@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\LoginAudit\Data\LoginAuditEventData;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
 use Capell\LoginAudit\Filament\Resources\Users\RelationManagers\LoginAuditsRelationManager;
 use Capell\LoginAudit\Models\LoginAudit;
@@ -17,49 +18,43 @@ it('builds login audit table columns filters and helper fallbacks', function ():
     $columns = invokeLoginAuditTableMethod('getTableColumns');
     $filters = invokeLoginAuditTableMethod('getTableFilters');
     $columnNames = loginAuditComponentNames($columns);
+    $authenticatableColumn = is_array($columns) ? ($columns[2] ?? null) : null;
     $filterNames = loginAuditComponentNames($filters);
 
     $missingRecord = new LoginAudit;
-    $namedRecord = new LoginAudit;
-    $namedRecord->setRelation('authenticatable', new class extends Model
-    {
-        /** @use HasFactory<Factory<static>> */
-        use HasFactory;
-
-        protected $attributes = [
-            'name' => 'Ben Johnson',
-        ];
-    });
+    $missingRecord->setRelation('authenticatable', null);
 
     expect($columnNames)->toBe([
         'id',
+        'login_successful',
         'authenticatable',
+        'login_at',
+        'device_name',
+        'logout_at',
+        'is_suspicious',
         'ip_address_hash',
         'user_agent',
-        'device_name',
         'is_trusted',
-        'login_at',
         'last_activity_at',
-        'logout_at',
         'location',
     ])
-        ->and($columns[1])->toBeInstanceOf(TextColumn::class)
+        ->and($authenticatableColumn)->toBeInstanceOf(TextColumn::class)
         ->and($filterNames)->toBe([
-            'login_successful',
+            'outcome',
+            'is_suspicious',
+            'session_state',
             'login_at',
-            'cleared_by_user',
             'is_trusted',
         ])
-        ->and(invokeLoginAuditTableMethod('getAuthenticatableName', [$missingRecord]))->toBe(__('capell-admin::generic.missing'))
-        ->and(invokeLoginAuditTableMethod('getAuthenticatableName', [$namedRecord]))->toBe('Ben Johnson')
+        ->and(LoginAuditEventData::fromRecord($missingRecord)->userLabel())->toBe(__('capell-admin::generic.missing'))
         ->and(invokeLoginAuditTableMethod('getAuthenticatableUrl', [$missingRecord]))->toBeNull();
 
     $query = Mockery::mock(Builder::class)->shouldIgnoreMissing();
 
     $configured = LoginAuditsTable::configure(loginAuditTableForCoverage($query));
 
-    expect($configured->getColumns())->toHaveCount(10)
-        ->and($configured->getFilters())->toHaveCount(4)
+    expect($configured->getColumns())->toHaveCount(12)
+        ->and($configured->getFilters())->toHaveCount(5)
         ->and($configured->getHeaderActions())->toHaveCount(1);
 });
 
@@ -77,19 +72,17 @@ it('builds login audit user relation manager table metadata', function (): void 
     expect(LoginAuditsRelationManager::getTitle($owner, 'edit'))->toBe(__('capell-login-audit::settings.login_audits'))
         ->and($columnNames)->toBe([
             'login_successful',
+            'login_at',
+            'device_name',
+            'logout_at',
+            'is_suspicious',
             'ip_address_hash',
             'user_agent',
-            'device_name',
             'is_trusted',
-            'login_at',
             'last_activity_at',
-            'cleared_by_user',
         ])
-        ->and($filterNames)->toBe(['is_trusted'])
-        ->and($table->getHeaderActions())->toHaveCount(1)
-        ->and(invokeLoginAuditRelationManagerMethod($manager, 'loginSuccessful', [true]))->toBeTrue()
-        ->and(invokeLoginAuditRelationManagerMethod($manager, 'loginSuccessful', ['1']))->toBeTrue()
-        ->and(invokeLoginAuditRelationManagerMethod($manager, 'loginSuccessful', [false]))->toBeFalse();
+        ->and($filterNames)->toBe(['outcome', 'is_suspicious', 'session_state', 'is_trusted'])
+        ->and($table->getHeaderActions())->toHaveCount(1);
 });
 
 /**
@@ -136,14 +129,4 @@ function loginAuditComponentNames(mixed $components): array
     }
 
     return $names;
-}
-
-/**
- * @param  list<mixed>  $parameters
- */
-function invokeLoginAuditRelationManagerMethod(LoginAuditsRelationManager $manager, string $methodName, array $parameters = []): mixed
-{
-    $reflectionMethod = new ReflectionMethod($manager, $methodName);
-
-    return $reflectionMethod->invokeArgs($manager, $parameters);
 }

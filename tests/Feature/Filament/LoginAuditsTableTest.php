@@ -36,7 +36,13 @@ function authenticationLogAuthenticatableColumn(): TextColumn
     /** @var array<int, mixed> $columns */
     $columns = $reflectionMethod->invoke(null);
 
-    return $columns[1];
+    foreach ($columns as $column) {
+        if ($column instanceof TextColumn && $column->getName() === 'authenticatable') {
+            return $column;
+        }
+    }
+
+    throw new RuntimeException('The access log table no longer exposes an authenticatable column.');
 }
 
 function formatLoginAuditAuthenticatableColumn(TextColumn $column, LoginAudit $authenticationLog): mixed

@@ -8,8 +8,9 @@ This guide is for owners and operators who watch sign-in activity. Login Audit r
 
 1. In the admin sidebar, open the **Users** group.
 2. Click **Access Logs**.
-3. The list shows the user, **IP fingerprint**, and sign-in time. You can reveal the optional device, trusted-device, activity, logout, and location columns when you need them.
+3. The list shows the **Access status** (Successful or Failed), the user, the sign-in time, the device or browser, whether the **Session** is still Active or has Ended, and any **Suspicious** finding recorded for that attempt.
 4. Both successful and failed attempts appear, so you can see the full history at a glance.
+5. Click **Inspect** on a row to see the full detail: the complete IP fingerprint with a copy button, the user agent, the location, the trusted-device state, last activity and logout times, and the reasons the row was flagged as suspicious. The **IP fingerprint** is shortened in the list so it does not crowd out the information you read first.
 
 ![An administrator reviews successful and failed authentication events for the demo admin user.](screenshots/login-audits-admin-index.png)
 
@@ -17,11 +18,13 @@ This guide is for owners and operators who watch sign-in activity. Login Audit r
 
 1. Open **Users > Access Logs**.
 2. Open the filter panel at the top of the list.
-3. Turn on the successful-login filter to show successful sign-ins. Leave it off when you need to review all recorded attempts.
-4. Filter by a login date range to focus on a particular period.
-5. Use the trusted-device filter to separate known devices from new ones, and filter on whether a row was cleared by the user.
+3. Use **Access status** to show only Successful or only Failed attempts.
+4. Use **Suspicious** to show only the attempts detection flagged.
+5. Use **Session** to separate sessions that are still Active from those that have Ended. Failed attempts open no session and appear under neither option.
+6. Filter by a login date range to focus on a particular period.
+7. Use the trusted-device filter to separate known devices from new ones.
 
-![An administrator filters authentication events by success state, login date range, or cleared-by-user state.](screenshots/login-audit-table-filters.png)
+![An administrator filters authentication events by access status, suspicion, session state, or login date range.](screenshots/login-audit-table-filters.png)
 
 ### How to export the log for compliance
 
@@ -68,7 +71,7 @@ For example, a threshold of **5** and a window of **60 minutes** means the first
 
 1. Open the suspicious-login notification. Detection runs only after the matching access-log record has committed, so the notified record is available for review.
 2. Go to **Users > Access Logs** and filter to failed logins and the time range shown in the notification.
-3. Find the notified record ID, then compare the surrounding records for that account, device, IP fingerprint, and location.
+3. Find the notified record ID, click **Inspect**, then compare the surrounding records for that account, device, IP fingerprint, and location.
 4. Contact the account owner to confirm the activity. If they do not recognise it, follow your incident process, such as resetting credentials and reviewing active sessions.
 5. Record the outcome outside Login Audit if your organisation requires an investigation log; this package supplies the authentication evidence but does not manage incident cases.
 

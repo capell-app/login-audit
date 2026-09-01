@@ -30,7 +30,7 @@ Enabling a new-device, failed-login, or suspicious-login alert updates both the 
 
 ## Review and export access
 
-Go to **Users > Access Logs** to review the actor, success state, IP fingerprint, time, and optional user-agent, device, trusted, activity, logout, cleared, and location columns. Filters cover successful logins, date range, user-cleared entries, and trusted state. These fields report recorded state; this package's table does not provide an action to trust a device, revoke a session, or force a logout.
+Go to **Users > Access Logs** to review a labelled access status, the actor, the time, device or browser context, whether the session is still active, and any suspicious finding, with optional user-agent, fingerprint, trusted, activity, and location columns. **Inspect** on a row discloses the full IP fingerprint with a copy action alongside the user agent, location, trusted state, activity and logout times, and decoded suspicious findings. Filters cover access status, suspicion, active or ended sessions, date range, and trusted state. These fields report recorded state; this package's table does not provide an action to trust a device, revoke a session, or force a logout.
 
 For an investigation, follow the alert to detection evidence, filter Access Logs to the matching status and time range, locate the notified record ID, and compare the surrounding account, device, fingerprint, and location history. Confirm the activity with the account owner and record any response in your organisation's incident system; Login Audit provides the evidence trail, not case management.
 
