@@ -63,7 +63,7 @@ final class LoginAuditInfolist
                         ->label(__('capell-login-audit::settings.trusted_device'))
                         ->badge()
                         ->color($event->isTrusted ? 'success' : 'gray')
-                        ->state(__($event->isTrusted ? 'capell-admin::generic.yes' : 'capell-admin::generic.no')),
+                        ->state($event->isTrusted ? __('capell-admin::generic.yes') : __('capell-admin::generic.no')),
                     TextEntry::make('location')
                         ->label(__('capell-admin::table.location'))
                         ->placeholder(__('capell-admin::generic.missing'))
