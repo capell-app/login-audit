@@ -32,10 +32,18 @@
             "targetType": "admin-surface",
             "target": "LoginAuditResource",
             "required": true,
-            "url": "/screenshot-fixtures/login-audit/login-audit-table-filters",
-            "notes": "Captured with the table filter panel open on the Login Audit resource.",
+            "url": "/admin/login-audit/login-audits",
+            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
             "screenshotPath": "packages/login-audit/docs/screenshots/login-audit-table-filters.png",
-            "useCase": "An administrator filters authentication events by success state, login date range, or cleared-by-user state."
+            "useCase": "An administrator filters authentication events by success state, login date range, or cleared-by-user state.",
+            "waitFor": ".fi-ta-filters",
+            "scenario": "admin-index",
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-filters-dropdown button"
+                }
+            ]
         },
         {
             "id": "dashboard-widget",
@@ -45,10 +53,12 @@
             "targetType": "admin-surface",
             "target": "LoginAuditResource",
             "required": true,
-            "url": "/screenshot-fixtures/login-audit/dashboard-widget",
-            "notes": "The widget is registered through the Capell dashboard contribution system and is surfaced in dashboard configuration; it does not appear on the default main dashboard layout in the core-only harness.",
+            "url": "/admin/diagnostics/system-health",
+            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
             "screenshotPath": "packages/login-audit/docs/screenshots/dashboard-widget.png",
-            "useCase": "A site owner confirms that Access Logs is available in dashboard/widget configuration after the package is installed."
+            "useCase": "A site owner confirms that Access Logs is available in dashboard/widget configuration after the package is installed.",
+            "waitFor": ".fi-wi-table:has-text(\"Login audits\")",
+            "scenario": "admin-index"
         },
         {
             "id": "login-audit-settings-screen",
@@ -58,24 +68,26 @@
             "targetType": "admin-surface",
             "target": "LoginAuditSettingsSchema",
             "required": true,
-            "url": "/screenshot-fixtures/login-audit/login-audit-settings-screen",
-            "notes": "Captured on the shared Capell settings page after the Login Audit settings schema was registered.",
+            "url": "/admin/extensions?manage=capell-app%2Flogin-audit&surface=login_audit",
+            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
             "screenshotPath": "packages/login-audit/docs/screenshots/login-audit-settings-screen.png",
-            "useCase": "A site owner configures retention, IP tracking, visibility, and the user-resource bridge for login audit data."
+            "useCase": "A site owner configures retention, IP tracking, visibility, and the user-resource bridge for login audit data.",
+            "waitFor": "[role=\"dialog\"].fi-modal-open input[id$=\".retention_days\"]",
+            "scenario": "admin-form"
         },
         {
             "id": "user-edit-access-summary",
             "title": "User edit access summary.",
             "package": "login-audit",
-            "surface": "frontend",
-            "user": false,
+            "surface": "admin",
+            "user": "admin",
             "targetType": "admin-surface",
             "target": "LoginAuditUserSchemaExtender",
-            "scenario": "frontend-page",
-            "url": "/screenshot-fixtures/login-audit/user-edit-access-summary",
-            "waitFor": ".stats",
+            "scenario": "admin-form",
+            "url": "/admin/users/{first-record}/edit",
+            "waitFor": "text=Security & Access",
             "required": true,
-            "notes": "Route-backed Capell fixture for the user edit access summary, used when the disposable demo user model does not expose the vendor authentication relation.",
+            "notes": "Capture the installed user editor and the Login Audit resource bridge with real authentication records.",
             "screenshotPath": "packages/login-audit/docs/screenshots/user-edit-access-summary.png",
             "useCase": "An administrator checks recent login counts, failed attempts, devices, and active sessions while editing a user."
         },
@@ -83,19 +95,34 @@
             "id": "user-login-audits-relation-manager",
             "title": "User authentication logs relation manager.",
             "package": "login-audit",
-            "surface": "frontend",
-            "user": false,
+            "surface": "admin",
+            "user": "admin",
             "targetType": "admin-surface",
             "target": "LoginAuditsRelationManager",
-            "scenario": "frontend-page",
-            "url": "/screenshot-fixtures/login-audit/user-login-audits-relation-manager",
-            "waitFor": "table",
+            "scenario": "admin-form",
+            "url": "/admin/users/{first-record}/edit",
+            "waitFor": ".fi-resource-relation-manager:has-text(\"Authentication attempts recorded for this user.\") .fi-ta tbody tr",
             "required": true,
-            "notes": "Route-backed Capell fixture for the user-owned authentication history relation manager, including trusted-device and last-activity columns.",
+            "notes": "Capture the installed user editor and the Login Audit resource bridge with real authentication records.",
             "screenshotPath": "packages/login-audit/docs/screenshots/user-login-audits-relation-manager.png",
             "useCase": "An administrator opens the user-owned authentication history when the host user model supports the authentication log relation.",
             "covers": [
                 "packages/login-audit/src/Filament/Resources/Users/RelationManagers/LoginAuditsRelationManager.php"
+            ],
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Access log history\")"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-resource-relation-manager:has-text(\"Authentication attempts recorded for this user.\") .fi-ta tbody tr"
+                },
+                {
+                    "type": "scrollIntoView",
+                    "selector": ".fi-resource-relation-manager:has-text(\"Authentication attempts recorded for this user.\")",
+                    "block": "start"
+                }
             ]
         },
         {
@@ -106,16 +133,25 @@
             "targetType": "admin-surface",
             "target": "LoginAuditResource",
             "required": false,
-            "url": "/screenshot-fixtures/login-audit/login-audits-admin-index",
-            "notes": "Captured in the Laravel 13 demo harness after publishing the package migration and seeding three login audit rows. Capture this same admin surface with the fully collapsible sidebar opened.",
+            "url": "/admin/login-audit/login-audits",
+            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
             "screenshotPath": "packages/login-audit/docs/screenshots/login-audit-admin-sidebar-menu-open.png",
             "useCase": "An administrator reviews successful and failed authentication events for the demo admin user.",
             "beforeWait": [
                 {
                     "type": "click",
                     "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-sidebar.fi-sidebar-open"
                 }
-            ]
+            ],
+            "waitFor": ".fi-ta tbody tr",
+            "scenario": "admin-index"
         }
+    ],
+    "fixtureCommands": [
+        "capell:screenshot-dashboard-widgets --widget=login_audits"
     ]
 }

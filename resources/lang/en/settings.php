@@ -43,6 +43,8 @@ return [
     'last_purged_at' => 'Last Purged',
     'login_audits' => 'Access log history',
     'login_audits_description' => 'Authentication attempts recorded for this user.',
+    'login_audits_empty' => 'No access logs found',
+    'login_audits_empty_description' => 'No access logs match the current selection. Try adjusting your search or filters.',
     'never_purged' => 'Not recorded yet',
     'recent_devices' => 'Recent devices',
     'recent_logins' => 'Recent logins',

@@ -7,13 +7,89 @@ use Capell\LoginAudit\Enums\LoginAuditOutcome;
 use Capell\LoginAudit\Enums\LoginAuditSessionState;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Schemas\LoginAuditInfolist;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
+use Capell\LoginAudit\Filament\Resources\Users\RelationManagers\LoginAuditsRelationManager;
 use Capell\LoginAudit\Models\LoginAudit;
+use Capell\LoginAudit\Tests\Fixtures\Autoload\LoginAuditBridgeTestUser;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Schema;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 uses(CreatesAdminUser::class);
+
+it('denies relation manager visibility through the login audit policy', function (): void {
+    $this->actingAsUser();
+    $owner = LoginAuditBridgeTestUser::factory()->create();
+    expect(Gate::allows('viewAny', LoginAudit::class))->toBeFalse()
+        ->and(LoginAuditsRelationManager::canViewForRecord($owner, LoginAuditsRelationManager::class))->toBeFalse();
+});
+
+it('refuses relation rows when the actor cannot view login audits', function (): void {
+    $this->actingAsUser();
+    $owner = LoginAuditBridgeTestUser::factory()->create();
+    makeLoginAudit(['authenticatable_type' => $owner->getMorphClass(), 'authenticatable_id' => $owner->getKey()]);
+    $manager = new LoginAuditsRelationManager;
+    $manager->ownerRecord = $owner;
+
+    expect(fn () => $manager->getRelationship()->get())->toThrow(AuthorizationException::class);
+});
+
+it('denies relation inspection through the login audit policy', function (): void {
+    $this->actingAsUser();
+    $manager = new LoginAuditsRelationManager;
+    $manager->ownerRecord = LoginAuditBridgeTestUser::factory()->create();
+
+    $action = $manager->table(Table::make($manager))->getAction('inspectLoginAudit');
+    expect($action?->record(makeLoginAudit())->isAuthorized())->toBeFalse();
+});
+
+it('denies relation csv export independently of visibility', function (): void {
+    $this->actingAsUser();
+    $manager = new LoginAuditsRelationManager;
+    $manager->ownerRecord = LoginAuditBridgeTestUser::factory()->create();
+
+    $action = $manager->table(Table::make($manager))->getAction('exportLoginAuditsCsv');
+    expect($action?->isAuthorized())->toBeFalse();
+});
+
+it('refuses invoking the relation csv callback after permission is denied', function (): void {
+    $this->actingAsAdmin();
+    $manager = new LoginAuditsRelationManager;
+    $manager->ownerRecord = LoginAuditBridgeTestUser::factory()->create();
+
+    $action = $manager->table(Table::make($manager))->getAction('exportLoginAuditsCsv');
+    expect($action?->isAuthorized())->toBeTrue();
+    $this->actingAsUser();
+    expect(fn (): mixed => $action?->call())->toThrow(AuthorizationException::class);
+});
+
+it('inspects the users vendor authentication relation through the package relation manager', function (): void {
+    $this->actingAsAdmin();
+    $owner = LoginAuditBridgeTestUser::factory()->create();
+    $record = makeLoginAudit([
+        'authenticatable_type' => $owner->getMorphClass(),
+        'authenticatable_id' => $owner->getKey(),
+    ]);
+    $manager = new LoginAuditsRelationManager;
+    $manager->ownerRecord = $owner;
+
+    $table = $manager->table(Table::make($manager)
+        ->relationship(fn (): MorphMany => $manager->getRelationship()));
+    $row = $table->getQuery()?->first();
+    $action = $table->getAction('inspectLoginAudit')?->record($row);
+    expect($action?->isAuthorized())->toBeTrue();
+    expect($row)->toBeInstanceOf(LoginAudit::class)
+        ->and($row?->getKey())->toBe($record->getKey());
+    expect($action?->getSchema(Schema::make($manager))?->getComponents())->not->toBeEmpty();
+});
 
 /**
  * @param  array<string, mixed>  $attributes
@@ -186,6 +262,27 @@ it('filters by outcome session state and suspicion at the database level', funct
         ->and($unfiltered->count())->toBe(3);
 });
 
+it('uses filter-safe empty-state copy when an outcome filter excludes an existing audit', function (): void {
+    $successful = makeLoginAudit();
+    $table = LoginAuditsTable::configure(loginAuditEmptyStateTable(LoginAudit::query()));
+    $tableQuery = $table->getQuery();
+    $outcomeFilter = $table->getFilters()['outcome'] ?? null;
+
+    if (! $tableQuery instanceof Builder || ! $outcomeFilter instanceof SelectFilter) {
+        throw new RuntimeException('Expected the login-audit table query and outcome filter.');
+    }
+
+    $visibleIds = (clone $tableQuery)->pluck('id')->all();
+    $filteredQuery = $outcomeFilter->apply($tableQuery, ['value' => 'failed']);
+
+    expect($visibleIds)->toContain($successful->getKey())
+        ->and($filteredQuery->pluck('id')->all())->toBe([])
+        ->and(LoginAudit::query()->count())->toBe(1)
+        ->and($table->getEmptyStateHeading())->toBe('No access logs found')
+        ->and($table->getEmptyStateDescription())
+        ->toBe('No access logs match the current selection. Try adjusting your search or filters.');
+});
+
 it('projects an eager loaded page without issuing a query per row', function (): void {
     makeLoginAudit();
     makeLoginAudit();
@@ -212,7 +309,7 @@ it('discloses full investigation detail in the row detail schema', function (): 
     $names = [];
 
     foreach (LoginAuditInfolist::components($event) as $section) {
-        $childComponents = (new ReflectionProperty($section, 'childComponents'))->getValue($section);
+        $childComponents = new ReflectionProperty($section, 'childComponents')->getValue($section);
         $defaultComponents = is_array($childComponents) ? ($childComponents['default'] ?? []) : [];
 
         if (! is_array($defaultComponents)) {
@@ -228,6 +325,15 @@ it('discloses full investigation detail in the row detail schema', function (): 
 
     expect($names)->toContain('user_agent', 'location', 'ip_address_hash', 'is_trusted', 'last_activity_at', 'logout_at', 'suspicious_findings');
 });
+
+/** @param Builder<LoginAudit> $query */
+function loginAuditEmptyStateTable(Builder $query): Table
+{
+    $livewire = Mockery::mock(HasTable::class);
+    $livewire->shouldReceive('makeFilamentTranslatableContentDriver')->andReturn(null);
+
+    return Table::make($livewire)->query($query);
+}
 
 it('offers a row detail action on the access log index', function (): void {
     $action = LoginAuditsTable::inspectAction();

@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Override;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -35,9 +36,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class LoginAuditsTable implements TableConfigurator
 {
+    #[Override]
     public static function configure(Table $table): Table
     {
         return $table
+            ->emptyStateHeading(__('capell-login-audit::settings.login_audits_empty'))
+            ->emptyStateDescription(__('capell-login-audit::settings.login_audits_empty_description'))
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['authenticatable']))
             ->defaultSort('login_at', 'desc')
             ->columns(static::getTableColumns())
@@ -232,6 +236,7 @@ class LoginAuditsTable implements TableConfigurator
     private static function exportCsvAction(): Action
     {
         return Action::make('exportLoginAuditsCsv')
+            ->authorize(fn (): bool => Gate::allows('viewAny', LoginAudit::class))
             ->label(__('capell-login-audit::settings.export_csv'))
             ->icon('heroicon-o-arrow-down-tray')
             ->color('gray')
@@ -241,6 +246,8 @@ class LoginAuditsTable implements TableConfigurator
 
     private static function downloadCsv(?Model $authenticatable = null): StreamedResponse
     {
+        Gate::authorize('viewAny', LoginAudit::class);
+
         return response()->streamDownload(
             function () use ($authenticatable): void {
                 echo BuildLoginAuditsCsvAction::run($authenticatable);

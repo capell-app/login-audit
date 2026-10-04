@@ -1,6 +1,6 @@
 ---
 name: capell-login-audit-development
-description: Use when editing Capell Login Audit events, middleware, widgets, or settings.
+description: Login, failed login, logout, and admin/user activity metadata for Capell users. Use when editing Capell Login Audit events, middleware, widgets, or settings.
 ---
 
 # Capell Login Audit

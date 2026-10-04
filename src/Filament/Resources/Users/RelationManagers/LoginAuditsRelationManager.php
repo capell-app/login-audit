@@ -8,6 +8,7 @@ use BackedEnum;
 use Capell\Admin\Filament\Components\Tables\Columns\DateColumn;
 use Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction;
 use Capell\LoginAudit\Data\LoginAuditEventData;
+use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
 use Capell\LoginAudit\Models\LoginAudit;
 use Filament\Actions\Action;
@@ -19,6 +20,8 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Gate;
 use Override;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -35,11 +38,29 @@ final class LoginAuditsRelationManager extends RelationManager
     protected static string $relationship = 'authentications';
 
     #[Override]
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return LoginAuditResource::canViewAny();
+    }
+
+    #[Override]
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
         return __('capell-login-audit::settings.login_audits');
     }
 
+    /** @return MorphMany<LoginAudit, Model> */
+    #[Override]
+    public function getRelationship(): MorphMany
+    {
+        Gate::authorize('viewAny', LoginAudit::class);
+
+        // The vendor user trait hydrates AuthenticationLog. This surface needs
+        // our casts and policy as well as its table, action and CSV projection.
+        return $this->getOwnerRecord()->morphMany(LoginAudit::class, 'authenticatable');
+    }
+
+    #[Override]
     public function table(Table $table): Table
     {
         return $table
@@ -123,6 +144,7 @@ final class LoginAuditsRelationManager extends RelationManager
             ])
             ->headerActions([
                 Action::make('exportLoginAuditsCsv')
+                    ->authorize(fn (): bool => LoginAuditResource::canViewAny())
                     ->label(__('capell-login-audit::settings.export_csv'))
                     ->icon('heroicon-o-arrow-down-tray')
                     ->color('gray')
@@ -151,6 +173,7 @@ final class LoginAuditsRelationManager extends RelationManager
 
     private function downloadCsv(): StreamedResponse
     {
+        Gate::authorize('viewAny', LoginAudit::class);
         $ownerRecord = $this->getOwnerRecord();
 
         return response()->streamDownload(

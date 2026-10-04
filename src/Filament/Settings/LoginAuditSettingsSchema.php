@@ -12,9 +12,11 @@ use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
+use Override;
 
 final class LoginAuditSettingsSchema implements HasSchema
 {
+    #[Override]
     public static function make(Schema $configurator): array
     {
         return [
@@ -102,7 +104,13 @@ final class LoginAuditSettingsSchema implements HasSchema
                     ),
                     TextEntry::make('last_purged_at')
                         ->label(__('capell-login-audit::settings.last_purged_at'))
-                        ->state(fn (?string $state): string => $state ?: (string) __('capell-login-audit::settings.never_purged')),
+                        ->state(function (TextEntry $component): ?string {
+                            // Injecting $state or using Get on this entry re-enters its state callback.
+                            $state = $component->getRawState();
+
+                            return is_string($state) ? $state : null;
+                        })
+                        ->placeholder(__('capell-login-audit::settings.never_purged')),
                 ]),
         ];
     }

@@ -10,8 +10,6 @@ Login Audit records authentication activity, detects suspicious sign-ins, and ap
 
 Admins can filter and export login records, inspect recent activity, and receive alerts for configured suspicious-login conditions.
 
-Evidence: [`src/Actions/DetectSuspiciousLoginAction.php`](src/Actions/DetectSuspiciousLoginAction.php), [`src/Actions/ProcessCreatedLoginAuditAction.php`](src/Actions/ProcessCreatedLoginAuditAction.php), [`src/Actions/ResolveLoginAuditIpAddressAction.php`](src/Actions/ResolveLoginAuditIpAddressAction.php), [`tests/Feature/Auth/LoginAuditAuthEventsTest.php`](tests/Feature/Auth/LoginAuditAuthEventsTest.php), [`tests/Feature/Auth/ProcessCreatedLoginAuditTest.php`](tests/Feature/Auth/ProcessCreatedLoginAuditTest.php), [`tests/Feature/Settings/LoginAuditSettingsTest.php`](tests/Feature/Settings/LoginAuditSettingsTest.php), [`src/Actions/BuildLoginAuditsQueryAction.php`](src/Actions/BuildLoginAuditsQueryAction.php), [`src/Actions/BuildLoginAuditsCsvAction.php`](src/Actions/BuildLoginAuditsCsvAction.php), [`src/Actions/SendLoginAuditAdminAlertAction.php`](src/Actions/SendLoginAuditAdminAlertAction.php), [`tests/Feature/Filament/LoginAuditsTableTest.php`](tests/Feature/Filament/LoginAuditsTableTest.php).
-
 Status details:
 
 - Status: Available
@@ -27,8 +25,6 @@ Status details:
 
 **For teams:** Operators get an evidence trail for account access and a practical way to investigate unusual sign-in activity.
 
-Evidence: [`src/Providers/LoginAuditServiceProvider.php`](src/Providers/LoginAuditServiceProvider.php), [`src/Actions/ProcessCreatedLoginAuditAction.php`](src/Actions/ProcessCreatedLoginAuditAction.php), [`src/Actions/BuildLoginAuditPrivacyExportAction.php`](src/Actions/BuildLoginAuditPrivacyExportAction.php), [`src/Actions/EraseLoginAuditPrivacyDataAction.php`](src/Actions/EraseLoginAuditPrivacyDataAction.php), [`tests/Feature/LoginAuditPrivacyContributorTest.php`](tests/Feature/LoginAuditPrivacyContributorTest.php), [`tests/Feature/Auth/ProcessCreatedLoginAuditTest.php`](tests/Feature/Auth/ProcessCreatedLoginAuditTest.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`src/Actions/DetectSuspiciousLoginAction.php`](src/Actions/DetectSuspiciousLoginAction.php), [`tests/Unit/LoginAuditFilamentCoverageTest.php`](tests/Unit/LoginAuditFilamentCoverageTest.php).
-
 ## Screens And Workflow
 
 Screenshot contract: `docs/screenshots.json`.
@@ -41,8 +37,8 @@ Screenshot contract: `docs/screenshots.json`.
 - Authentication log table filters (admin, required evidence).
 - Dashboard widget (admin, required evidence).
 - Authentication log settings screen (admin, required evidence).
-- User edit access summary (frontend, required evidence).
-- User authentication logs relation manager (frontend, required evidence).
+- User edit access summary (admin, required evidence).
+- User authentication logs relation manager (admin, required evidence).
 - Authentication logs admin index with admin sidebar menu open (admin, supplementary evidence).
 
 ## Technical Shape
@@ -193,7 +189,7 @@ Screenshot contract: `docs/screenshots.json`.
 ## Quick Start
 
 1. Install the package: `composer require capell-app/login-audit`.
-2. Open the package admin surface at `/login-audit/login-audits` and confirm Login Audit is available.
+2. Open the package admin surface at `/admin/login-audit/login-audits` and confirm Login Audit is available.
 
 ## Next Steps
 
@@ -209,6 +205,5 @@ Screenshot contract: `docs/screenshots.json`.
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
 - Related packages: [Password Policy](../password-policy/README.md), [Privacy Center](../privacy-center/README.md), [Diagnostics](../diagnostics/README.md), [Access Gate](../access-gate/README.md).
-- Focused tests: `vendor/bin/pest packages/login-audit/tests --configuration=phpunit.xml`.
 
 <!-- prettier-ignore-end -->
