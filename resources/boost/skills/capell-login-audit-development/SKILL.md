@@ -18,4 +18,4 @@ Login, failed login, logout, and admin/user activity metadata for Capell users.
 - Treat auth records as audit data; avoid destructive defaults.
 - Middleware must be lightweight and privacy-conscious.
 - Widgets should summarize logs without leaking sensitive metadata.
-- Run `vendor/bin/pest packages/login-audit/tests`.
+- Verify customisations in the consuming application's test suite.

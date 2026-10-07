@@ -42,9 +42,3 @@ Login Audit wraps `rappasoft/laravel-authentication-log`, stores Capell-owned au
 ```
 
 Only set this when the application is actually behind a trusted CDN or proxy. A spoofable header is worse than no IP logging.
-
-## Verification
-
-```bash
-vendor/bin/pest packages/login-audit/tests --configuration=phpunit.xml
-```
