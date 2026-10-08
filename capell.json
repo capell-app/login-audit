@@ -15,7 +15,7 @@
     "namespace": "Capell\\LoginAudit",
     "surfaces": ["admin"],
     "dependencies": {
-        "requires": ["capell-app/admin"],
+        "requires": ["capell-app/admin", "capell-app/core"],
         "supports": [
             "capell-app/password-policy",
             "capell-app/privacy-center",

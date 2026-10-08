@@ -159,7 +159,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 ## Install Impact
 
-- Required packages: `capell-app/admin`.
+- Required packages: `capell-app/admin`, `capell-app/core`.
 - Admin navigation: declares `admin-resource: LoginAuditAdminResourcesContribution`; each Filament page or resource controls its own navigation visibility.
 - Admin/editor extensions: `dashboard-widget: LoginAuditDashboardFilamentWidgetContribution`.
 - Permissions: `View:LoginAudit`, `Approve:TwoFactorReset`; access also governed by package policies: `LoginAuditPolicy`.
@@ -173,7 +173,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 ## Common Pitfalls
 
-- Keep required Capell packages on compatible v4 releases: `capell-app/admin`.
+- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/core`.
 - Run migrations before opening package resources or public routes.
 - Review package configuration before production-like verification: `config/login-audit.php`, `Capell\LoginAudit\Settings\LoginAuditSettings`.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `authentication-log:purge (daily; package registered)`.
