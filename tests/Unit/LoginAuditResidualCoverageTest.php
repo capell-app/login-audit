@@ -15,10 +15,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 it('builds login audit table columns filters and helper fallbacks', function (): void {
-    $columns = invokeLoginAuditTableMethod('getTableColumns');
-    $filters = invokeLoginAuditTableMethod('getTableFilters');
+    $configured = LoginAuditsTable::configure(loginAuditTableForCoverage(LoginAudit::query()));
+    $columns = $configured->getColumns();
+    $filters = $configured->getFilters();
     $columnNames = loginAuditComponentNames($columns);
-    $authenticatableColumn = is_array($columns) ? ($columns[2] ?? null) : null;
+    $authenticatableColumn = $configured->getColumn('authenticatable');
     $filterNames = loginAuditComponentNames($filters);
 
     $missingRecord = new LoginAudit;
@@ -47,11 +48,7 @@ it('builds login audit table columns filters and helper fallbacks', function ():
             'is_trusted',
         ])
         ->and(LoginAuditEventData::fromRecord($missingRecord)->userLabel())->toBe(__('capell-admin::generic.missing'))
-        ->and(invokeLoginAuditTableMethod('getAuthenticatableUrl', [$missingRecord]))->toBeNull();
-
-    $query = Mockery::mock(Builder::class)->shouldIgnoreMissing();
-
-    $configured = LoginAuditsTable::configure(loginAuditTableForCoverage($query));
+        ->and($configured->getColumn('authenticatable')?->record($missingRecord)->getUrl())->toBeNull();
 
     expect($configured->getColumns())->toHaveCount(12)
         ->and($configured->getFilters())->toHaveCount(5)
@@ -65,7 +62,7 @@ it('builds login audit user relation manager table metadata', function (): void 
         use HasFactory;
     };
     $manager = new LoginAuditsRelationManager;
-    $table = $manager->table(loginAuditTableForCoverage(Mockery::mock(Builder::class)->shouldIgnoreMissing()));
+    $table = $manager->table(loginAuditTableForCoverage(LoginAudit::query()));
     $columnNames = loginAuditComponentNames($table->getColumns());
     $filterNames = loginAuditComponentNames($table->getFilters());
 
@@ -85,20 +82,9 @@ it('builds login audit user relation manager table metadata', function (): void 
         ->and($table->getHeaderActions())->toHaveCount(1);
 });
 
-/**
- * @param  list<mixed>  $parameters
- */
-function invokeLoginAuditTableMethod(string $methodName, array $parameters = []): mixed
+/** @param Builder<LoginAudit> $query */
+function loginAuditTableForCoverage(Builder $query): Table
 {
-    $reflectionMethod = new ReflectionMethod(LoginAuditsTable::class, $methodName);
-
-    return $reflectionMethod->invokeArgs(null, $parameters);
-}
-
-function loginAuditTableForCoverage(mixed $query): Table
-{
-    throw_unless($query instanceof Builder);
-
     $livewire = Mockery::mock(HasTable::class);
     $livewire->shouldReceive('makeFilamentTranslatableContentDriver')->andReturn(null);
 

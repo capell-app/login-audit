@@ -166,7 +166,7 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "Read-only admin access logs for Capell — track logins, failed attempts, logouts, devices, and sessions, with retention controls and evidence for security reviews.",
+        "summary": "Read-only admin access logs for Capell: track logins, failed attempts, logouts, devices, and sessions, with retention controls and evidence for security reviews.",
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",

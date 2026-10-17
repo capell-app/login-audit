@@ -13,6 +13,7 @@ use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction;
 use Capell\LoginAudit\Actions\BuildLoginAuditPrivacyExportAction;
 use Capell\LoginAudit\Actions\EraseLoginAuditPrivacyDataAction;
+use Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction;
 use Capell\LoginAudit\Actions\SendLoginAuditAdminAlertAction;
 use Capell\LoginAudit\Filament\Settings\LoginAuditSettingsSchema;
 use Capell\LoginAudit\Http\Middleware\UserActivityMiddleware;
@@ -21,6 +22,7 @@ use Capell\LoginAudit\Observers\LoginAuditObserver;
 use Capell\LoginAudit\Observers\ProcessCreatedLoginAuditObserver;
 use Capell\LoginAudit\Policies\LoginAuditPolicy;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +39,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
 
     public static string $packageName = 'capell-app/login-audit';
 
+    #[Override]
     public function configurePackage(Package $package): void
     {
         $package
@@ -60,41 +63,24 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
         $this->app->register(AdminServiceProvider::class);
     }
 
-    public function packageRegistered(): void
+    #[Override]
+    protected function bootInstalledRuntime(): void
     {
-        $this->app->booted(function (): void {
-            if (! $this->isPackageInstalled()) {
-                return;
-            }
-
-            $this
-                ->registerModels()
-                ->registerPolicies()
-                ->registerSettings()
-                ->syncSettings()
-                ->registerNotificationGroups()
-                ->registerPrivacyCenterContributors()
-                ->registerProtectedTables()
-                ->registerMiddlewareAliases();
-        });
-    }
-
-    public function packageBooted(): void
-    {
-        if (! $this->isPackageInstalled()) {
-            return;
-        }
+        $this
+            ->registerModels()
+            ->registerPolicies()
+            ->registerSettings()
+            ->syncSettings()
+            ->registerNotificationGroups()
+            ->registerPrivacyCenterContributors()
+            ->registerProtectedTables()
+            ->registerMiddlewareAliases()
+            ->registerPurgeSchedule();
 
         VendorLoginAudit::observe([
             LoginAuditObserver::class,
             ProcessCreatedLoginAuditObserver::class,
         ]);
-    }
-
-    #[Override]
-    protected function isPackageInstalled(): bool
-    {
-        return CapellCore::isPackageInstalled(self::$packageName);
     }
 
     private function registerModels(): self
@@ -138,13 +124,15 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
 
     private function registerNotificationGroups(): self
     {
-        $this->app->afterResolving(AdminNotificationGroupRegistry::class, function (AdminNotificationGroupRegistry $registry): void {
-            $registry->register(
-                key: SendLoginAuditAdminAlertAction::NOTIFICATION_GROUP,
-                label: (string) __('capell-login-audit::settings.alert_group_label'),
-                description: (string) __('capell-login-audit::settings.alert_group_description'),
-                defaultRecipients: fn (): EloquentCollection => $this->defaultAlertRecipients(),
-            );
+        $this->app->booted(function (): void {
+            $this->callAfterResolving(AdminNotificationGroupRegistry::class, function (AdminNotificationGroupRegistry $registry): void {
+                $registry->register(
+                    key: SendLoginAuditAdminAlertAction::NOTIFICATION_GROUP,
+                    label: (string) __('capell-login-audit::settings.alert_group_label'),
+                    description: (string) __('capell-login-audit::settings.alert_group_description'),
+                    defaultRecipients: fn (): EloquentCollection => $this->defaultAlertRecipients(),
+                );
+            });
         });
 
         return $this;
@@ -177,7 +165,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
 
     private function registerProtectedTables(): self
     {
-        CapellCore::registerProtectedTable(fn (): string => config('login-audit.table_name', 'login_audit'));
+        CapellCore::registerProtectedTable(fn (): string => Config::string('login-audit.table_name', 'login_audit'));
 
         return $this;
     }
@@ -217,6 +205,25 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
         Route::aliasMiddleware('frontend.activity', UserActivityMiddleware::class);
 
         return $this;
+    }
+
+    private function registerPurgeSchedule(): self
+    {
+        return $this->registerSchedule(static function (Schedule $schedule): void {
+            ApplyLoginAuditSettingsAction::run();
+
+            $schedule
+                ->command('authentication-log:purge')
+                ->before(static function (): void {
+                    ApplyLoginAuditSettingsAction::run();
+                })
+                ->onSuccess(static function (): void {
+                    RecordLoginAuditPurgeAction::run();
+                })
+                ->withoutOverlapping()
+                ->onOneServer()
+                ->daily();
+        });
     }
 
     private function syncVendorAuthenticationLogConfiguration(): void

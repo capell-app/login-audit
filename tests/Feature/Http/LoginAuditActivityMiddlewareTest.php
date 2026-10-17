@@ -40,10 +40,23 @@ beforeEach(function (): void {
     seedLoginAuditActivitySetting('track_user_ip_addresses', true);
 });
 
-it('keeps activity middleware classes final', function (): void {
-    expect((new ReflectionClass(AdminActivityMiddleware::class))->isFinal())->toBeTrue()
-        ->and((new ReflectionClass(UserActivityMiddleware::class))->isFinal())->toBeTrue();
-});
+it('preserves the downstream response and request through activity middleware', function (AdminActivityMiddleware|UserActivityMiddleware $middleware): void {
+    $request = Request::create('/account/profile');
+    $expected = new Response('profile response', 202, ['X-Profile' => 'ready']);
+    $handled = null;
+
+    $response = $middleware->handle($request, function (Request $received) use ($expected, &$handled): Response {
+        $handled = $received;
+
+        return $expected;
+    });
+
+    expect(capell_test_instance($response, Response::class))->toBe($expected)
+        ->and(capell_test_instance($response, Response::class)->getStatusCode())->toBe(202)
+        ->and(capell_test_instance($response, Response::class)->getContent())->toBe('profile response')
+        ->and(capell_test_instance($response, Response::class)->headers->get('X-Profile'))->toBe('ready')
+        ->and($handled)->toBe($request);
+})->with([new AdminActivityMiddleware, new UserActivityMiddleware]);
 
 it('indexes hashed actor activity lookup columns', function (): void {
     $tableName = (new LoginAudit)->getTable();
@@ -115,7 +128,7 @@ it('updates matching admin activity for the authenticated actor ip path and user
         fn (Request $handledRequest): Response => new Response('next:' . $handledRequest->path()),
     );
 
-    expect($response->getContent())->toBe('next:admin/login-audit/login-audits')
+    expect(capell_test_instance($response, Response::class)->getContent())->toBe('next:admin/login-audit/login-audits')
         ->and($matchingAudit->refresh()->ip_address_hash)->toBe(LoginAudit::ipAddressHash($ipAddress))
         ->and($matchingAudit->refresh()->user_agent_hash)->toBe(LoginAudit::userAgentHash($userAgent))
         ->and(loginAuditActivityTimestamp($matchingAudit->refresh()->last_seen_at))->toBe($trackedAt->toDateTimeString())
@@ -272,7 +285,7 @@ it('skips admin activity for unauthenticated requests', function (): void {
         fn (Request $handledRequest): Response => new Response('next:' . $handledRequest->path()),
     );
 
-    expect($response->getContent())->toBe('next:admin/login-audit/login-audits')
+    expect(capell_test_instance($response, Response::class)->getContent())->toBe('next:admin/login-audit/login-audits')
         ->and(loginAuditActivityTimestamp($audit->refresh()->last_seen_at))->toBe($lastSeenAt);
 });
 
@@ -321,7 +334,7 @@ it('updates an active user session without overwriting unrelated audit state', f
 
     $matchingAudit->refresh();
 
-    expect($response->getContent())->toBe('next:account/profile')
+    expect(capell_test_instance($response, Response::class)->getContent())->toBe('next:account/profile')
         ->and(loginAuditActivityTimestamp($matchingAudit->last_seen_at))->toBe($trackedAt->toDateTimeString())
         ->and(loginAuditActivityTimestamp($matchingAudit->login_at))->toBe($loginAt->toDateTimeString())
         ->and($matchingAudit->logout_at)->toBeNull()
@@ -543,7 +556,7 @@ it('skips user activity for guest requests', function (): void {
         fn (Request $handledRequest): Response => new Response('next:' . $handledRequest->path()),
     );
 
-    expect($response->getContent())->toBe('next:account/profile')
+    expect(capell_test_instance($response, Response::class)->getContent())->toBe('next:account/profile')
         ->and(loginAuditActivityTimestamp($audit->refresh()->last_seen_at))->toBe($lastSeenAt);
 });
 

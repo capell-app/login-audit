@@ -11,16 +11,13 @@ use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Enums\DashboardEnum;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Support\Bridges\AdminBridgeRegistrar;
-use Capell\Core\Facades\CapellCore;
-use Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction;
-use Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction;
+use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\LoginAudit\Bridges\LoginAuditAdminBridge;
 use Capell\LoginAudit\Extenders\LoginAuditUserSchemaExtender;
 use Capell\LoginAudit\Filament\Extenders\LoginAuditAdminPanelExtender;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Filament\Settings\Contributors\LoginAuditDashboardSettingsContributor;
 use Capell\LoginAudit\Filament\Widgets\LoginAuditsFilamentWidget;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -28,6 +25,8 @@ use Throwable;
 
 class AdminServiceProvider extends ServiceProvider
 {
+    use RegistersInstalledRuntime;
+
     #[Override]
     public function register(): void
     {
@@ -44,21 +43,12 @@ class AdminServiceProvider extends ServiceProvider
             LoginAuditResource::class,
         );
         Config::set('filament-authentication-log.authenticatable.field-to-display', 'name');
+        $this->registerInstalledRuntime(LoginAuditServiceProvider::$packageName, 'admin');
     }
 
-    public function boot(): void
+    protected function bootInstalledRuntime(): void
     {
-        if (! $this->isPackageInstalled()) {
-            return;
-        }
-
         $this->registerAdminIntegration();
-        $this->registerSchedule();
-    }
-
-    protected function isPackageInstalled(): bool
-    {
-        return CapellCore::isPackageInstalled(LoginAuditServiceProvider::$packageName);
     }
 
     private function registerAdminIntegration(): void
@@ -80,25 +70,6 @@ class AdminServiceProvider extends ServiceProvider
             group: 'LoginAudit',
         ));
         CapellAdmin::registerDashboardFilamentWidget(LoginAuditsFilamentWidget::class, DashboardEnum::SystemHealth);
-    }
-
-    private function registerSchedule(): void
-    {
-        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            ApplyLoginAuditSettingsAction::run();
-
-            $schedule
-                ->command('authentication-log:purge')
-                ->before(function (): void {
-                    ApplyLoginAuditSettingsAction::run();
-                })
-                ->onSuccess(function (): void {
-                    RecordLoginAuditPurgeAction::run();
-                })
-                ->withoutOverlapping()
-                ->onOneServer()
-                ->daily();
-        });
     }
 
     private function supportsAdminBridges(): bool

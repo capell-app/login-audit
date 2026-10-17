@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Packages\InstalledRuntimeLifecycle;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Providers\LoginAuditServiceProvider;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
@@ -12,9 +14,9 @@ it('exports and erases subject login audits through the privacy registries', fun
     app()->singleton(PrivacySubjectEraserRegistry::class);
     app()->singleton(PrivacySubjectExporterRegistry::class);
 
-    $provider = new LoginAuditServiceProvider(app());
-    $registerContributors = new ReflectionMethod($provider, 'registerPrivacyCenterContributors');
-    $registerContributors->invoke($provider);
+    CapellCore::forcePackageInstalled(LoginAuditServiceProvider::$packageName);
+    app()->instance(InstalledRuntimeLifecycle::class, new InstalledRuntimeLifecycle(app()));
+    app()->register(LoginAuditServiceProvider::class, force: true);
 
     $subject = User::factory()->create();
     $otherSubject = User::factory()->create();

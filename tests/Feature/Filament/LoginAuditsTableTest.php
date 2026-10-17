@@ -11,6 +11,7 @@ use Capell\LoginAudit\Filament\Widgets\LoginAuditsFilamentWidget;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
+use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\HtmlString;
 use Spatie\Permission\Models\Permission;
@@ -31,40 +32,11 @@ function loginAuditPermission(string $affix): string
 
 function authenticationLogAuthenticatableColumn(): TextColumn
 {
-    $reflectionMethod = new ReflectionMethod(LoginAuditsTable::class, 'getTableColumns');
+    $column = LoginAuditsTable::configure(AdminSurfaceAssertions::table())->getColumn('authenticatable');
 
-    /** @var array<int, mixed> $columns */
-    $columns = $reflectionMethod->invoke(null);
+    throw_unless($column instanceof TextColumn, RuntimeException::class, 'Expected an authenticatable text column.');
 
-    foreach ($columns as $column) {
-        if ($column instanceof TextColumn && $column->getName() === 'authenticatable') {
-            return $column;
-        }
-    }
-
-    throw new RuntimeException('The access log table no longer exposes an authenticatable column.');
-}
-
-function formatLoginAuditAuthenticatableColumn(TextColumn $column, LoginAudit $authenticationLog): mixed
-{
-    foreach (['getStateUsing', 'formatStateUsing'] as $propertyName) {
-        $reflectionProperty = new ReflectionProperty($column, $propertyName);
-
-        $callback = $reflectionProperty->getValue($column);
-
-        if ($callback instanceof Closure) {
-            $reflectionFunction = new ReflectionFunction($callback);
-            $firstParameter = $reflectionFunction->getParameters()[0] ?? null;
-
-            if ($firstParameter?->getName() === 'record') {
-                return $callback($authenticationLog);
-            }
-
-            return $callback(null, $authenticationLog);
-        }
-    }
-
-    return null;
+    return $column;
 }
 
 it('renders authenticatable names as safe text instead of raw html', function (): void {
@@ -79,7 +51,7 @@ it('renders authenticatable names as safe text instead of raw html', function ()
     $authenticationLog->setRelation('authenticatable', $user);
 
     $column = authenticationLogAuthenticatableColumn()->record($authenticationLog);
-    $formattedState = formatLoginAuditAuthenticatableColumn($column, $authenticationLog);
+    $formattedState = $column->formatState($column->getState());
 
     expect($formattedState)
         ->toBe('Ben Johnson')
@@ -148,8 +120,6 @@ it('renders a placeholder for orphaned authentication logs', function (): void {
 
     $column = authenticationLogAuthenticatableColumn()->record($authenticationLog);
 
-    expect(fn (): mixed => formatLoginAuditAuthenticatableColumn($column, $authenticationLog))
-        ->not->toThrow(Throwable::class)
-        ->and(formatLoginAuditAuthenticatableColumn($column, $authenticationLog))
+    expect($column->formatState($column->getState()))
         ->toBe(__('capell-admin::generic.missing'));
 });

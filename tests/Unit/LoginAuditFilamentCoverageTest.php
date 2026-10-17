@@ -11,6 +11,7 @@ use Capell\LoginAudit\Filament\Widgets\LoginAuditsFilamentWidget;
 use Capell\LoginAudit\Http\Middleware\AdminActivityMiddleware;
 use Capell\LoginAudit\Models\LoginAudit;
 use Filament\Panel;
+use Filament\Tables\Columns\TextColumn;
 
 it('declares login audit dashboard settings keys', function (): void {
     expect((new LoginAuditDashboardSettingsContributor)->settingsKeys())->toBe([
@@ -24,42 +25,38 @@ it('declares login audit dashboard settings keys', function (): void {
 
 it('declares login audit resource labels and pages', function (): void {
     expect(LoginAuditResource::getModel())->toBe(LoginAudit::class)
-        ->and(LoginAuditResource::getNavigationGroup())->toBe('capell-admin::navigation.group_users')
+        ->and(LoginAuditResource::getNavigationGroup())->toBe((string) __('capell-admin::navigation.group_users'))
         ->and(LoginAuditResource::getNavigationLabel())->toBe('Access Logs')
         ->and(LoginAuditResource::getPluralModelLabel())->toBe('Authentication Logs')
         ->and(LoginAuditResource::getPages())->toHaveKeys(['index']);
 });
 
-it('builds login audit widget table metadata and missing-authenticatable row state', function (): void {
-    $widget = (new ReflectionClass(LoginAuditsFilamentWidget::class))->newInstanceWithoutConstructor();
+it('renders a missing-authenticatable row without linking to a user', function (): void {
+    $widget = new LoginAuditsFilamentWidget;
+    $widget->bootedInteractsWithTable();
 
-    expect(invokeLoginAuditsWidgetMethod($widget, 'getTableQuery')->getModel())->toBeInstanceOf(LoginAudit::class)
-        ->and(invokeLoginAuditsWidgetMethod($widget, 'getTableColumns'))->toHaveCount(1)
-        ->and(invokeLoginAuditsWidgetMethod($widget, 'getFilamentUrl', [new LoginAudit]))->toBe('');
+    $table = $widget->getTable();
+    $column = $table->getColumn('authenticatable.name');
+    throw_unless($column instanceof TextColumn, RuntimeException::class);
+    $audit = new LoginAudit;
+    $audit->forceFill(['id' => 23]);
+    $audit->setRelation('authenticatable', null);
+
+    $column->record($audit);
+
+    expect($column->getState())->toBe(__('capell-admin::generic.missing'))
+        ->and($column->getUrl())->toBe('')
+        ->and($column->getColor($column->getState()))->toBe('danger')
+        ->and($table->getRecordClasses($audit))->toBe(['table-row-warning']);
 });
 
-it('registers authentication log plugin and admin activity middleware on panels', function (): void {
-    $panel = Mockery::mock(Panel::class);
-    $panel->shouldReceive('hasPlugin')->once()->with('authentication-log')->andReturn(false);
-    $panel->shouldReceive('plugin')->once()->andReturnSelf();
-    $panel->shouldReceive('middleware')->once()->with([AdminActivityMiddleware::class], true)->andReturnSelf();
+it('registers admin activity middleware without changing the panel topology', function (): void {
+    $panel = Panel::make()->id('audit-test');
+    $extender = new LoginAuditAdminPanelExtender;
+    $extender->extend($panel);
+    $extender->extend($panel);
 
-    (new LoginAuditAdminPanelExtender)->extend($panel);
-
-    $alreadyConfiguredPanel = Mockery::mock(Panel::class);
-    $alreadyConfiguredPanel->shouldReceive('hasPlugin')->once()->with('authentication-log')->andReturn(true);
-    $alreadyConfiguredPanel->shouldReceive('plugin')->never();
-    $alreadyConfiguredPanel->shouldReceive('middleware')->once()->with([AdminActivityMiddleware::class], true)->andReturnSelf();
-
-    (new LoginAuditAdminPanelExtender)->extend($alreadyConfiguredPanel);
+    expect($panel->hasPlugin('authentication-log'))->toBeFalse()
+        ->and($panel->getPlugins())->toBe([])
+        ->and($panel->getMiddleware())->toContain(AdminActivityMiddleware::class);
 });
-
-/**
- * @param  list<mixed>  $parameters
- */
-function invokeLoginAuditsWidgetMethod(LoginAuditsFilamentWidget $widget, string $methodName, array $parameters = []): mixed
-{
-    $reflectionMethod = new ReflectionMethod(LoginAuditsFilamentWidget::class, $methodName);
-
-    return $reflectionMethod->invokeArgs($widget, $parameters);
-}

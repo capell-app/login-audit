@@ -7,16 +7,14 @@ namespace Capell\LoginAudit\Filament\Extenders;
 use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
 use Capell\LoginAudit\Http\Middleware\AdminActivityMiddleware;
 use Filament\Panel;
-use Tapp\FilamentAuthenticationLog\FilamentAuthenticationLogPlugin;
 
 final class LoginAuditAdminPanelExtender implements AdminPanelExtender
 {
     public function extend(Panel $panel): void
     {
-        if (! $panel->hasPlugin('authentication-log')) {
-            $panel->plugin(FilamentAuthenticationLogPlugin::make());
-        }
-
+        // LoginAuditResource is contributed through the admin surface registry. The
+        // vendor plugin would add a resource to an already-built panel on a late
+        // install, which withholds the panel until the next process.
         $panel->middleware([AdminActivityMiddleware::class], isPersistent: true);
     }
 }
