@@ -13,14 +13,10 @@ use Iterator;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\Attributes\PreserveGlobalState;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 #[Group('login-audit')]
 #[Group('package')]
 #[Group('feature')]
-#[RunTestsInSeparateProcesses]
-#[PreserveGlobalState(false)]
 final class LoginAuditManagementSurfaceTest extends PackagesTestCase
 {
     use CreatesAdminUser;
@@ -35,8 +31,9 @@ final class LoginAuditManagementSurfaceTest extends PackagesTestCase
     #[DataProvider('purgeDates')]
     public function test_renders_the_login_audit_management_surface_for_an_admin(?string $purgedAt): void
     {
-        // Bound runaway state callbacks before they can exhaust the host process.
-        $memoryLimit = ini_set('memory_limit', '512M');
+        // Bound runaway state callbacks to 512 MiB above what earlier tests in
+        // the process already retain, before they can exhaust the host process.
+        $memoryLimit = ini_set('memory_limit', (string) (memory_get_usage(true) + 512 * 1024 * 1024));
         $this->assertNotFalse($memoryLimit);
 
         try {
