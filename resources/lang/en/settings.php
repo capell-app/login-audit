@@ -3,6 +3,13 @@
 declare(strict_types=1);
 
 return [
+    'unusual_time_policy' => 'Allowed whole hours: :hours (:timezone). Each listed hour includes minute 59; the following hour is excluded unless listed. A developer can change login-audit.suspicious.usual_hours and timezone before you enable this check.',
+    'export_results' => 'Export these results',
+    'export_results_scope' => 'Export :count matching access-log records, including all matching pages. Current filters, search and any selected-user scope apply.',
+    'export_all' => 'Export complete log',
+    'export_all_scope' => 'Export the complete authorised access log for all users. Current table filters and search do not apply.',
+    'export_all_scope_user' => 'Export the complete access log for this selected user only. Current table filters and search do not apply.',
+
     'access_failed' => 'Failed',
     'access_status' => 'Access status',
     'access_successful' => 'Successful',
@@ -24,7 +31,7 @@ return [
     'allow_staff_approved_two_factor_resets' => 'Allow Staff-approved 2FA Resets',
     'allow_staff_approved_two_factor_resets_helper' => 'Allows a verified customer request to be approved by an operator with the dedicated two-factor reset permission. Keep disabled unless the host application provides the complete request, notification, approval, and audit workflow.',
     'check_unusual_login_times' => 'Check Unusual Login Times',
-    'check_unusual_login_times_helper' => 'Marks logins outside the standard 09:00-17:00 window as suspicious. Leave disabled unless the site has predictable operator access hours.',
+    'check_unusual_login_times_helper' => 'Marks logins outside the configured inclusive whole hours as suspicious. Leave disabled unless the site has predictable operator access hours.',
     'device' => 'Device',
     'enable_user_resource_bridge' => 'Show Access Logs on Users',
     'enable_user_resource_bridge_helper' => 'Adds the access summary and authentication history relation to user editing when the host user model supports it.',

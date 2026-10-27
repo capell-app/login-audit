@@ -11,14 +11,15 @@ use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * @method static string run(?Model $authenticatable = null)
+ * @method static string run(?Model $authenticatable = null, ?Builder<LoginAudit> $query = null)
  */
 final class BuildLoginAuditsCsvAction
 {
     use AsFake;
     use AsObject;
 
-    public function handle(?Model $authenticatable = null): string
+    /** @param Builder<LoginAudit>|null $query */
+    public function handle(?Model $authenticatable = null, ?Builder $query = null): string
     {
         $stream = fopen('php://temp', 'r+');
 
@@ -45,7 +46,7 @@ final class BuildLoginAuditsCsvAction
             'suspicious_reason',
         ]), escape: '');
 
-        $this->query($authenticatable)
+        $this->query($authenticatable, $query)
             ->cursor()
             ->each(static function (LoginAudit $loginAudit) use ($stream): void {
                 fputcsv($stream, array_map(self::csvValue(...), [
@@ -98,11 +99,12 @@ final class BuildLoginAuditsCsvAction
     }
 
     /**
+     * @param  Builder<LoginAudit>|null  $query
      * @return Builder<LoginAudit>
      */
-    private function query(?Model $authenticatable): Builder
+    private function query(?Model $authenticatable, ?Builder $query = null): Builder
     {
-        $query = LoginAudit::query()->with(['authenticatable']);
+        $query = ($query instanceof Builder ? clone $query : LoginAudit::query())->with(['authenticatable']);
 
         if ($authenticatable instanceof Model) {
             $query

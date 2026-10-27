@@ -6,6 +6,7 @@ namespace Capell\LoginAudit\Policies;
 
 use Capell\Admin\Policies\Concerns\ResolvesShieldPermission;
 use Capell\Admin\Support\SiteScope;
+use Capell\LoginAudit\Models\LoginAudit;
 use Illuminate\Foundation\Auth\User;
 use Throwable;
 
@@ -24,6 +25,26 @@ final class LoginAuditPolicy
     public function view(User $user): bool
     {
         return $this->viewAny($user);
+    }
+
+    public function create(User $user): bool
+    {
+        return false;
+    }
+
+    public function update(User $user, LoginAudit $audit): bool
+    {
+        return false;
+    }
+
+    public function delete(User $user, LoginAudit $audit): bool
+    {
+        return false;
+    }
+
+    public function deleteAny(User $user): bool
+    {
+        return false;
     }
 
     private function hasAnyPermission(User $user, array $abilities): bool

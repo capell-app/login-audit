@@ -11,11 +11,14 @@ use Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction;
 use Capell\LoginAudit\Data\LoginAuditEventData;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Schemas\LoginAuditInfolist;
 use Capell\LoginAudit\Models\LoginAudit;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\BaseFilter;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -49,9 +52,7 @@ class LoginAuditsTable implements TableConfigurator
             ->recordActions([
                 self::inspectAction(),
             ])
-            ->headerActions([
-                self::exportCsvAction(),
-            ]);
+            ->headerActions(self::exportCsvActions());
     }
 
     /**
@@ -105,6 +106,78 @@ class LoginAuditsTable implements TableConfigurator
             'ended' => $query->where('login_successful', true)->whereNotNull('logout_at'),
             default => $query,
         };
+    }
+
+    /**
+     * @return list<BaseFilter>
+     */
+    public static function getTableFilters(): array
+    {
+        return [
+            SelectFilter::make('outcome')
+                ->label(__('capell-login-audit::settings.access_status'))
+                ->options([
+                    'successful' => __('capell-login-audit::settings.access_successful'),
+                    'failed' => __('capell-login-audit::settings.access_failed'),
+                ])
+                ->query(fn (Builder $query, array $data): Builder => self::applyOutcomeFilter($query, $data['value'] ?? null)),
+            TernaryFilter::make('is_suspicious')
+                ->label(__('capell-login-audit::settings.suspicious')),
+            SelectFilter::make('session_state')
+                ->label(__('capell-login-audit::settings.session_state'))
+                ->options([
+                    'active' => __('capell-login-audit::settings.session_state_active'),
+                    'ended' => __('capell-login-audit::settings.session_state_ended'),
+                ])
+                ->query(fn (Builder $query, array $data): Builder => self::applySessionStateFilter($query, $data['value'] ?? null)),
+            Filter::make('login_at')
+                ->schema([
+                    DatePicker::make('login_from')
+                        ->label(__('capell-admin::filter.login_from')),
+                    DatePicker::make('login_until')
+                        ->label(__('capell-admin::filter.login_until')),
+                ])
+                ->query(fn (Builder $query, array $data): Builder => $query
+                    ->when(
+                        $data['login_from'],
+                        fn (Builder $query, string $date): Builder => $query->whereDate('login_at', '>=', $date),
+                    )
+                    ->when(
+                        $data['login_until'],
+                        fn (Builder $query, string $date): Builder => $query->whereDate('login_at', '<=', $date),
+                    )),
+            TernaryFilter::make('is_trusted')
+                ->label(__('capell-login-audit::settings.trusted_device')),
+        ];
+    }
+
+    /**
+     * @param  (Closure(): Model)|null  $authenticatable  Resolved when the action runs, after a relation manager has its owner record.
+     * @return list<Action>
+     */
+    public static function exportCsvActions(?Closure $authenticatable = null): array
+    {
+        return [
+            Action::make('exportLoginAuditsCsv')
+                ->authorize(fn (): bool => Gate::allows('viewAny', LoginAudit::class))
+                ->label(__('capell-login-audit::settings.export_results'))
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('gray')
+                ->outlined()
+                ->requiresConfirmation()
+                ->modalDescription(fn (HasTable $livewire): string => __('capell-login-audit::settings.export_results_scope', [
+                    'count' => $livewire->getFilteredTableQuery()?->count() ?? 0,
+                ]))
+                ->action(fn (HasTable $livewire): StreamedResponse => self::downloadCsv($authenticatable instanceof Closure ? $authenticatable() : null, $livewire)),
+            Action::make('exportAllLoginAuditsCsv')
+                ->authorize(fn (): bool => Gate::allows('viewAny', LoginAudit::class))
+                ->label(__('capell-login-audit::settings.export_all'))
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalDescription($authenticatable instanceof Closure ? __('capell-login-audit::settings.export_all_scope_user') : __('capell-login-audit::settings.export_all_scope'))
+                ->action(fn (): StreamedResponse => self::downloadCsv($authenticatable instanceof Closure ? $authenticatable() : null)),
+        ];
     }
 
     /**
@@ -190,69 +263,17 @@ class LoginAuditsTable implements TableConfigurator
         ];
     }
 
-    /**
-     * @return array<array-key, mixed>
-     */
-    protected static function getTableFilters(): array
-    {
-        return [
-            SelectFilter::make('outcome')
-                ->label(__('capell-login-audit::settings.access_status'))
-                ->options([
-                    'successful' => __('capell-login-audit::settings.access_successful'),
-                    'failed' => __('capell-login-audit::settings.access_failed'),
-                ])
-                ->query(fn (Builder $query, array $data): Builder => self::applyOutcomeFilter($query, $data['value'] ?? null)),
-            TernaryFilter::make('is_suspicious')
-                ->label(__('capell-login-audit::settings.suspicious')),
-            SelectFilter::make('session_state')
-                ->label(__('capell-login-audit::settings.session_state'))
-                ->options([
-                    'active' => __('capell-login-audit::settings.session_state_active'),
-                    'ended' => __('capell-login-audit::settings.session_state_ended'),
-                ])
-                ->query(fn (Builder $query, array $data): Builder => self::applySessionStateFilter($query, $data['value'] ?? null)),
-            Filter::make('login_at')
-                ->schema([
-                    DatePicker::make('login_from')
-                        ->label(__('capell-admin::filter.login_from')),
-                    DatePicker::make('login_until')
-                        ->label(__('capell-admin::filter.login_until')),
-                ])
-                ->query(fn (Builder $query, array $data): Builder => $query
-                    ->when(
-                        $data['login_from'],
-                        fn (Builder $query, string $date): Builder => $query->whereDate('login_at', '>=', $date),
-                    )
-                    ->when(
-                        $data['login_until'],
-                        fn (Builder $query, string $date): Builder => $query->whereDate('login_at', '<=', $date),
-                    )),
-            TernaryFilter::make('is_trusted')
-                ->label(__('capell-login-audit::settings.trusted_device')),
-        ];
-    }
-
-    private static function exportCsvAction(): Action
-    {
-        return Action::make('exportLoginAuditsCsv')
-            ->authorize(fn (): bool => Gate::allows('viewAny', LoginAudit::class))
-            ->label(__('capell-login-audit::settings.export_csv'))
-            ->icon('heroicon-o-arrow-down-tray')
-            ->color('gray')
-            ->outlined()
-            ->action(fn (): StreamedResponse => self::downloadCsv());
-    }
-
-    private static function downloadCsv(?Model $authenticatable = null): StreamedResponse
+    private static function downloadCsv(?Model $authenticatable = null, ?HasTable $livewire = null): StreamedResponse
     {
         Gate::authorize('viewAny', LoginAudit::class);
+        $query = $livewire?->getFilteredTableQuery();
+        abort_if($livewire instanceof HasTable && ! $query instanceof Builder, 403);
 
         return response()->streamDownload(
-            function () use ($authenticatable): void {
-                echo BuildLoginAuditsCsvAction::run($authenticatable);
+            function () use ($authenticatable, $query): void {
+                echo BuildLoginAuditsCsvAction::run($authenticatable, $query);
             },
-            'login-audits-' . now()->format('Y-m-d-His') . '.csv',
+            'login-audits-' . ($livewire instanceof HasTable ? 'filtered-' : 'complete-') . now()->format('Y-m-d-His') . '.csv',
             ['Content-Type' => 'text/csv'],
         );
     }

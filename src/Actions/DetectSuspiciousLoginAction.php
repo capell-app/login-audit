@@ -150,10 +150,11 @@ final class DetectSuspiciousLoginAction
             return [];
         }
 
-        $loginHour = $loginAudit->login_at?->hour;
-        $usualHours = config('login-audit.suspicious.usual_hours', [9, 10, 11, 12, 13, 14, 15, 16, 17]);
+        $policy = ResolveUnusualLoginPolicyAction::run();
+        $loginHour = $loginAudit->login_at === null ? null : $policy->hour($loginAudit->login_at);
+        $usualHours = $policy->hours;
 
-        if ($loginHour === null || ! is_array($usualHours) || in_array($loginHour, $usualHours, true)) {
+        if ($loginHour === null || in_array($loginHour, $usualHours, true)) {
             return [];
         }
 

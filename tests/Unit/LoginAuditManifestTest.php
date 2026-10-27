@@ -40,12 +40,14 @@ function login_audit_manifest(): array
 
 it('describes read-only admin review without claiming immutable storage', function (): void {
     $manifest = login_audit_manifest();
+    assertCapellPackageDescription('login-audit', $manifest);
     $description = $manifest['description'] ?? null;
     $summary = data_get($manifest, 'marketplace.summary');
 
+    expect(array_keys(LoginAuditResource::getPages()))->toBe(['index']);
+
     expect($description)
         ->toBeString()
-        ->toContain('admin review surfaces are read-only')
         ->not->toContain('immutable')
         ->not->toContain("can't be quietly altered")
         ->and($summary)

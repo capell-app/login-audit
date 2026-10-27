@@ -52,7 +52,7 @@ it('builds login audit table columns filters and helper fallbacks', function ():
 
     expect($configured->getColumns())->toHaveCount(12)
         ->and($configured->getFilters())->toHaveCount(5)
-        ->and($configured->getHeaderActions())->toHaveCount(1);
+        ->and(loginAuditComponentNames($configured->getHeaderActions()))->toBe(['exportLoginAuditsCsv', 'exportAllLoginAuditsCsv']);
 });
 
 it('builds login audit user relation manager table metadata', function (): void {
@@ -62,6 +62,8 @@ it('builds login audit user relation manager table metadata', function (): void 
         use HasFactory;
     };
     $manager = new LoginAuditsRelationManager;
+    $manager->ownerRecord = $owner;
+
     $table = $manager->table(loginAuditTableForCoverage(LoginAudit::query()));
     $columnNames = loginAuditComponentNames($table->getColumns());
     $filterNames = loginAuditComponentNames($table->getFilters());
@@ -78,8 +80,8 @@ it('builds login audit user relation manager table metadata', function (): void 
             'is_trusted',
             'last_activity_at',
         ])
-        ->and($filterNames)->toBe(['outcome', 'is_suspicious', 'session_state', 'is_trusted'])
-        ->and($table->getHeaderActions())->toHaveCount(1);
+        ->and($filterNames)->toBe(['outcome', 'is_suspicious', 'session_state', 'login_at', 'is_trusted'])
+        ->and(loginAuditComponentNames($table->getHeaderActions()))->toBe(['exportLoginAuditsCsv', 'exportAllLoginAuditsCsv']);
 });
 
 /** @param Builder<LoginAudit> $query */

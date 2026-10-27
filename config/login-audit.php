@@ -83,6 +83,8 @@ return [
         'failed_device_window_hours' => 24,
         'location_window_minutes' => 60,
         'check_unusual_times' => false,
+        // Null preserves the application timezone used by existing installations.
+        'timezone' => null,
         'usual_hours' => [9, 10, 11, 12, 13, 14, 15, 16, 17],
     ],
 

@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Tests\Feature\Settings;
 
+use Capell\Admin\Actions\Extensions\ResolveExtensionAssetPathAction;
 use Capell\Admin\Actions\PersistMissingSettingsDefaultsAction;
 use Capell\Admin\Filament\Pages\ExtensionsPage;
+use Capell\LoginAudit\Actions\ResolveUnusualLoginPolicyAction;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Capell\Tests\Packages\PackagesTestCase;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Iterator;
 use Livewire\Livewire;
+use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -37,7 +40,11 @@ final class LoginAuditManagementSurfaceTest extends PackagesTestCase
         $this->assertNotFalse($memoryLimit);
 
         try {
+            // Marketplace thumbnail decoding is unrelated to the management form.
+            app()->instance(ResolveExtensionAssetPathAction::class, Mockery::mock(new ResolveExtensionAssetPathAction)->shouldReceive('handle')->andReturn(null)->getMock());
             $this->actingAsAdmin();
+            config()->set('login-audit.suspicious.usual_hours', [9, 17]);
+            config()->set('login-audit.suspicious.timezone', 'Europe/London');
             PersistMissingSettingsDefaultsAction::run(LoginAuditSettings::class);
             $settings = resolve(LoginAuditSettings::class);
             $settings->last_purged_at = $purgedAt;
@@ -50,6 +57,7 @@ final class LoginAuditManagementSurfaceTest extends PackagesTestCase
                 ->test(ExtensionsPage::class)
                 ->assertSuccessful()
                 ->assertMountedActionModalSee(__('capell-login-audit::settings.security_access'))
+                ->assertMountedActionModalSee(ResolveUnusualLoginPolicyAction::run()->description())
                 ->assertMountedActionModalSee($purgedAt ?? __('capell-login-audit::settings.never_purged'))
                 ->assertSchemaStateSet(['retention_days' => 90]);
         } finally {

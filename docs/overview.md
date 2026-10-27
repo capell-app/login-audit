@@ -36,7 +36,7 @@ For an investigation, follow the alert to detection evidence, filter Access Logs
 
 When the user-resource bridge is enabled in both Admin and Login Audit settings, a user's edit page shows recent login/failure/device/session counts and a read-only authentication history. The **active sessions** number means successful rows without a logout timestamp; it is not proof that the underlying session is still usable.
 
-**Export CSV** streams every matching record, or the selected user's records from their relation manager. It includes actor IDs/name, IP fingerprint, full user agent, device/trust state, timestamps, cleared state, and suspicious reason. Formula-like cells are neutralised, but the file remains sensitive and is not site-filtered.
+**Export these results** streams the current filtered and searched query across all matching pages, with a matching-count confirmation. **Export complete log** explicitly ignores those table filters; the selected-user relation manager retains its user scope for both exports. It includes actor IDs/name, IP fingerprint, full user agent, device/trust state, timestamps, cleared state, and suspicious reason. Formula-like cells are neutralised, but the file remains sensitive and is not site-filtered.
 
 ## Access, privacy, and retention
 
@@ -45,6 +45,10 @@ Access Logs require a global administrator and `View:LoginAudit` (or its view-an
 The table is read-only through the admin, but it contains account identifiers, browser/device data, behavioural timestamps, optional location, and security findings in plaintext. IP and user-agent fingerprints use keyed HMACs rather than reversible encryption. Limit exports and notification recipients, and include queued mail, notification tables, logs, and backups in the retention review.
 
 When Privacy Center is installed, Login Audit contributes a subject export that omits internal IDs and fingerprints, and an eraser that deletes all audit rows for that subject. The daily retention task deletes old audit rows; it does not remove exported CSV files, delivered notifications, or backups.
+
+## Unusual-time policy
+
+Before enabling **Check Unusual Login Times**, read the effective whole-hour ranges and comparison timezone shown beside it. Each configured hour includes its final minute: the default 09 through 17 includes 17:59 and excludes 18:00. A developer changes `login-audit.suspicious.usual_hours` and `login-audit.suspicious.timezone`; an unset timezone preserves the application timezone. Named timezones follow daylight-saving changes. For example, 08:30 UTC is 09:30 in Europe/London during summer and 08:30 there during winter. Enabling the check does not change alert permissions.
 
 ---
 

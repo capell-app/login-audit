@@ -6,24 +6,19 @@ namespace Capell\LoginAudit\Filament\Resources\Users\RelationManagers;
 
 use BackedEnum;
 use Capell\Admin\Filament\Components\Tables\Columns\DateColumn;
-use Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction;
 use Capell\LoginAudit\Data\LoginAuditEventData;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
 use Capell\LoginAudit\Models\LoginAudit;
-use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Gate;
 use Override;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * One user's access history, projected the same way as the resource index so
@@ -119,38 +114,11 @@ final class LoginAuditsRelationManager extends RelationManager
                     ->label(__('capell-login-audit::settings.last_activity_at'))
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->filters([
-                SelectFilter::make('outcome')
-                    ->label(__('capell-login-audit::settings.access_status'))
-                    ->options([
-                        'successful' => __('capell-login-audit::settings.access_successful'),
-                        'failed' => __('capell-login-audit::settings.access_failed'),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => LoginAuditsTable::applyOutcomeFilter($query, $data['value'] ?? null)),
-                TernaryFilter::make('is_suspicious')
-                    ->label(__('capell-login-audit::settings.suspicious')),
-                SelectFilter::make('session_state')
-                    ->label(__('capell-login-audit::settings.session_state'))
-                    ->options([
-                        'active' => __('capell-login-audit::settings.session_state_active'),
-                        'ended' => __('capell-login-audit::settings.session_state_ended'),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => LoginAuditsTable::applySessionStateFilter($query, $data['value'] ?? null)),
-                TernaryFilter::make('is_trusted')
-                    ->label(__('capell-login-audit::settings.trusted_device')),
-            ])
+            ->filters(LoginAuditsTable::getTableFilters())
             ->recordActions([
                 LoginAuditsTable::inspectAction(),
             ])
-            ->headerActions([
-                Action::make('exportLoginAuditsCsv')
-                    ->authorize(fn (): bool => LoginAuditResource::canViewAny())
-                    ->label(__('capell-login-audit::settings.export_csv'))
-                    ->icon('heroicon-o-arrow-down-tray')
-                    ->color('gray')
-                    ->outlined()
-                    ->action(fn (): StreamedResponse => $this->downloadCsv()),
-            ]);
+            ->headerActions(LoginAuditsTable::exportCsvActions(fn (): Model => $this->getOwnerRecord()));
     }
 
     #[Override]
@@ -169,28 +137,5 @@ final class LoginAuditsRelationManager extends RelationManager
     protected function canDelete(Model $record): bool
     {
         return false;
-    }
-
-    private function downloadCsv(): StreamedResponse
-    {
-        Gate::authorize('viewAny', LoginAudit::class);
-        $ownerRecord = $this->getOwnerRecord();
-
-        return response()->streamDownload(
-            function () use ($ownerRecord): void {
-                echo BuildLoginAuditsCsvAction::run($ownerRecord);
-            },
-            'login-audits-' . $this->ownerRecordKey($ownerRecord) . '-' . now()->format('Y-m-d-His') . '.csv',
-            ['Content-Type' => 'text/csv'],
-        );
-    }
-
-    private function ownerRecordKey(Model $ownerRecord): string
-    {
-        $key = $ownerRecord->getKey();
-
-        return is_string($key) || is_int($key) || is_float($key)
-            ? (string) $key
-            : 'unknown';
     }
 }

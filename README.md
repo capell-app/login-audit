@@ -106,6 +106,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `ProcessCreatedLoginAuditAction`
 - `RecordLoginAuditPurgeAction`
 - `ResolveLoginAuditIpAddressAction`
+- `ResolveUnusualLoginPolicyAction`
 - `SendLoginAuditAdminAlertAction`
 - `ShouldTrackAdminActivityAction`
 - `ShouldTrackUserIpAddressesAction`
@@ -116,6 +117,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `LoginAuditEventData`
 - `LoginAuditRecordIdentityData`
 - `ProcessedLoginAuditData`
+- `UnusualLoginPolicyData`
 
 ### Manifest action API
 
@@ -190,6 +192,12 @@ Screenshot contract: `docs/screenshots.json`.
 
 1. Install the package: `composer require capell-app/login-audit`.
 2. Open the package admin surface at `/admin/login-audit/login-audits` and confirm Login Audit is available.
+
+## Upgrading
+
+No manual steps between minor versions.
+
+Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 
 ## Next Steps
 

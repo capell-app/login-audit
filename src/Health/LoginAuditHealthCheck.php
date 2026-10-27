@@ -61,7 +61,7 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
         $tableExists = $this->hasStorageTable();
 
         return new DoctorCheckResultData(
-            label: 'Login audit storage table',
+            label: 'Login Audit: database table present',
             passed: $tableExists,
             message: $tableExists
                 ? sprintf('The %s table is present and ready to record authentication events.', $tableName)
@@ -69,6 +69,7 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
             remediation: $tableExists
                 ? null
                 : 'Run the Capell migrations to create the login audit storage table.',
+            id: 'legacy.login.audit.storage.table',
         );
     }
 
@@ -81,7 +82,7 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
         $missingListenerKeys = $this->missingListenerKeys();
 
         return new DoctorCheckResultData(
-            label: 'Login audit event listeners',
+            label: 'Login Audit: event listeners registered',
             passed: $missingListenerKeys === [],
             message: $missingListenerKeys === []
                 ? 'All authentication event listeners are configured for capture.'
@@ -89,6 +90,7 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
             remediation: $missingListenerKeys === []
                 ? null
                 : 'Restore the listeners map in config/login-audit.php so login events are recorded.',
+            id: 'legacy.login.audit.event.listeners',
         );
     }
 
@@ -101,7 +103,7 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
         $aliasRegistered = $this->hasActivityMiddlewareAlias();
 
         return new DoctorCheckResultData(
-            label: 'Login audit frontend activity middleware',
+            label: 'Login Audit: visitor activity tracking registered',
             passed: $aliasRegistered,
             message: $aliasRegistered
                 ? 'The frontend.activity middleware alias is registered.'
@@ -109,6 +111,7 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
             remediation: $aliasRegistered
                 ? null
                 : 'Ensure LoginAuditServiceProvider registers the frontend.activity middleware alias.',
+            id: 'legacy.login.audit.frontend.activity.middleware',
         );
     }
 
@@ -129,6 +132,7 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
             remediation: $ready
                 ? null
                 : (string) __('capell-login-audit::package.health.capture_configuration.remediation'),
+            id: 'legacy.login.audit.capture.configuration',
         );
     }
 

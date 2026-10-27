@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Admin\Filament\Resources\Users\Pages\EditUser;
 use Capell\LoginAudit\Data\LoginAuditEventData;
 use Capell\LoginAudit\Enums\LoginAuditOutcome;
 use Capell\LoginAudit\Enums\LoginAuditSessionState;
@@ -9,7 +10,9 @@ use Capell\LoginAudit\Filament\Resources\LoginAudits\Schemas\LoginAuditInfolist;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
 use Capell\LoginAudit\Filament\Resources\Users\RelationManagers\LoginAuditsRelationManager;
 use Capell\LoginAudit\Models\LoginAudit;
+use Capell\LoginAudit\Policies\LoginAuditPolicy;
 use Capell\LoginAudit\Tests\Fixtures\Autoload\LoginAuditBridgeTestUser;
+use Capell\LoginAudit\Tests\Fixtures\Autoload\LoginAuditExportTable;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Filament\Infolists\Components\TextEntry;
@@ -22,8 +25,21 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Livewire;
 
 uses(CreatesAdminUser::class);
+
+it('keeps authentication audit records read only at the policy boundary', function (): void {
+    $this->actingAsAdmin();
+    $actor = capell_test_instance(auth()->user(), User::class);
+    $policy = new LoginAuditPolicy;
+    $audit = new LoginAudit;
+
+    expect($policy->create($actor))->toBeFalse()
+        ->and($policy->update($actor, $audit))->toBeFalse()
+        ->and($policy->delete($actor, $audit))->toBeFalse()
+        ->and($policy->deleteAny($actor))->toBeFalse();
+});
 
 it('denies relation manager visibility through the login audit policy', function (): void {
     $this->actingAsUser();
@@ -353,4 +369,68 @@ it('gates the fingerprint disclosure behind the login audit view ability', funct
     test()->actingAsAdmin();
 
     expect($action->isAuthorized())->toBeTrue();
+});
+
+it('downloads precisely the filtered investigation and retains an explicit full-log export', function (): void {
+    $this->actingAsAdmin();
+    $match = makeLoginAudit(['login_successful' => false, 'is_suspicious' => true, 'login_at' => now(), 'user_agent' => '=SUM(1,2)']);
+    makeLoginAudit(['login_successful' => true, 'is_suspicious' => true, 'login_at' => now()]);
+    makeLoginAudit(['login_successful' => false, 'is_suspicious' => false, 'login_at' => now()]);
+    makeLoginAudit(['login_successful' => false, 'is_suspicious' => true, 'login_at' => now()->subDays(3)]);
+    $component = Livewire::test(LoginAuditExportTable::class)
+        ->filterTable('outcome', 'failed')->filterTable('is_suspicious', true)
+        ->filterTable('login_at', ['login_from' => now()->toDateString(), 'login_until' => now()->toDateString()])
+        ->assertCanSeeTableRecords([$match])
+        ->callTableAction('exportLoginAuditsCsv')->assertFileDownloaded();
+    $csv = base64_decode($component->effects['download']['content'], true);
+    throw_unless(is_string($csv), RuntimeException::class);
+    $rows = array_map(static fn (string $line): array => str_getcsv($line, escape: ''), explode("\n", trim($csv)));
+    expect($rows)->toHaveCount(2)
+        ->and($rows[1][0])->toBe((string) $match->id)
+        ->and($csv)->toContain("'=SUM(1,2)");
+
+    $component->callTableAction('exportAllLoginAuditsCsv')->assertFileDownloaded();
+    $all = base64_decode($component->effects['download']['content'], true);
+    throw_unless(is_string($all), RuntimeException::class);
+    expect(explode("\n", trim($all)))->toHaveCount(5);
+
+    $component->filterTable('login_at', ['login_from' => now()->addDay()->toDateString(), 'login_until' => now()->addDay()->toDateString()])
+        ->callTableAction('exportLoginAuditsCsv')->assertFileDownloaded();
+    $empty = base64_decode($component->effects['download']['content'], true);
+    throw_unless(is_string($empty), RuntimeException::class);
+    expect(explode("\n", trim($empty)))->toHaveCount(1);
+});
+
+it('keeps filtered and complete downloads inside the selected user relation', function (): void {
+    $this->actingAsAdmin();
+    $owner = LoginAuditBridgeTestUser::factory()->create();
+    $match = makeLoginAudit(['authenticatable_type' => $owner->getMorphClass(), 'authenticatable_id' => $owner->id, 'login_successful' => false, 'is_suspicious' => true, 'login_at' => now()]);
+    makeLoginAudit(['authenticatable_type' => $owner->getMorphClass(), 'authenticatable_id' => $owner->id, 'login_successful' => true, 'is_suspicious' => false]);
+    makeLoginAudit(['login_successful' => false, 'is_suspicious' => true, 'login_at' => now()]);
+    $component = Livewire::test(LoginAuditsRelationManager::class, [
+        'ownerRecord' => $owner, 'pageClass' => EditUser::class,
+    ])->filterTable('outcome', 'failed')->filterTable('is_suspicious', true)
+        ->filterTable('login_at', ['login_from' => now()->toDateString(), 'login_until' => now()->toDateString()])
+        ->callTableAction('exportLoginAuditsCsv')->assertFileDownloaded();
+    $csv = base64_decode($component->effects['download']['content'], true);
+    throw_unless(is_string($csv), RuntimeException::class);
+    $rows = array_map(static fn (string $line): array => str_getcsv($line, escape: ''), explode("\n", trim($csv)));
+    expect($rows)->toHaveCount(2)->and($rows[1][0])->toBe((string) $match->id);
+    $component->callTableAction('exportAllLoginAuditsCsv')->assertFileDownloaded();
+    $csv = base64_decode($component->effects['download']['content'], true);
+    throw_unless(is_string($csv), RuntimeException::class);
+    $rows = array_map(static fn (string $line): array => str_getcsv($line, escape: ''), explode("\n", trim($csv)));
+    expect($rows)->toHaveCount(3)
+        ->and(array_column(array_slice($rows, 1), 2))->each->toBe((string) $owner->id);
+});
+
+it('reauthorises both investigation export callbacks after permission is revoked', function (): void {
+    $this->actingAsAdmin();
+    $table = LoginAuditsTable::configure(Table::make(Mockery::mock(HasTable::class)));
+    $this->actingAsUser();
+    foreach (['exportLoginAuditsCsv', 'exportAllLoginAuditsCsv'] as $name) {
+        $action = $table->getAction($name);
+        expect($action?->isAuthorized())->toBeFalse()
+            ->and(fn (): mixed => $action?->call())->toThrow(AuthorizationException::class);
+    }
 });

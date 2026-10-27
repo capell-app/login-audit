@@ -6,6 +6,7 @@ namespace Capell\LoginAudit\Filament\Settings;
 
 use Capell\Admin\Filament\Contracts\HasSchema;
 use Capell\Admin\Filament\Support\HelperText;
+use Capell\LoginAudit\Actions\ResolveUnusualLoginPolicyAction;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -71,11 +72,9 @@ final class LoginAuditSettingsSchema implements HasSchema
                         ->integer()
                         ->minValue(1)
                         ->suffix(__('capell-login-audit::settings.minutes')),
-                    HelperText::apply(
-                        Toggle::make('check_unusual_login_times')
-                            ->label(__('capell-login-audit::settings.check_unusual_login_times')),
-                        'capell-login-audit::settings.check_unusual_login_times_helper',
-                    ),
+                    Toggle::make('check_unusual_login_times')
+                        ->label(__('capell-login-audit::settings.check_unusual_login_times'))
+                        ->helperText(static fn (): string => ResolveUnusualLoginPolicyAction::run()->description()),
                     HelperText::apply(
                         Toggle::make('alert_new_devices')
                             ->label(__('capell-login-audit::settings.alert_new_devices')),
