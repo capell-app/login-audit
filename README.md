@@ -2,162 +2,52 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Plugin Adds
-
-Login Audit is an **Available**, **Schema-owning** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/login-audit` and extends these surfaces: admin.
+## What It Does
 
 Login Audit records authentication activity, detects suspicious sign-ins, and applies configurable retention and IP-address handling.
 
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/login-audit).
+- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/login-audit).
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.76`, `rappasoft/laravel-authentication-log ^6.0|^5.0 || dev-main`, `tapp/filament-authentication-log ^4.0|^5.0`.
+- **Install:** `composer require capell-app/login-audit`.
+
 Admins can filter and export login records, inspect recent activity, and receive alerts for configured suspicious-login conditions.
 
-Status details:
-
-- Status: Available
-- Tier: premium
-- Bundle: security-compliance
-- Composer package: `capell-app/login-audit`
-- Namespace: `Capell\LoginAudit`
-- Theme key: not applicable
-
-## Why It Matters
+## Who It Is For
 
 **For developers:** Authentication events record exact audit rows; an after-commit observer delegates each created identity to focused detection and alert Actions. Privacy export, erasure, and retention also remain Action-owned.
 
 **For teams:** Operators get an evidence trail for account access and a practical way to investigate unusual sign-in activity.
 
-## Screens And Workflow
+## Quick Start
 
-Screenshot contract: `docs/screenshots.json`.
+1. Install the package: `composer require capell-app/login-audit`.
+2. Open the package admin surface at `/admin/login-audit/login-audits` and confirm Login Audit is available.
+
+## Configure
+
+- **Configuration files:** `config/login-audit.php`.
+- **Admin settings:** `Capell\LoginAudit\Settings\LoginAuditSettings`.
+
+## Limits And Pitfalls
+
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.76`.
+- Run migrations before opening package resources or public routes.
+- Keep the host Laravel scheduler running so package-registered schedules can execute: `authentication-log:purge (daily; package registered)`.
+
+## Screens And Workflow
 
 ![Authentication logs admin index](docs/screenshots/login-audits-admin-index.png)
 
 ![Authentication log table filters](docs/screenshots/login-audit-table-filters.png)
 
-- Authentication logs admin index (admin, required authentic evidence).
-- Authentication log table filters (admin, required evidence).
-- Dashboard widget (admin, required evidence).
-- Authentication log settings screen (admin, required evidence).
-- User edit access summary (admin, required evidence).
-- User authentication logs relation manager (admin, required evidence).
-- Authentication logs admin index with admin sidebar menu open (admin, supplementary evidence).
-
-## Technical Shape
-
-### Service providers
-
-- `Capell\LoginAudit\Providers\LoginAuditServiceProvider`
-- `Capell\LoginAudit\Providers\AdminServiceProvider`
-
-### Config files
-
-- `packages/login-audit/config/login-audit.php`
-
-### Migrations
-
-- `packages/login-audit/database/migrations/2026_05_10_190857_01_create_login_audit_table.php`
-- `packages/login-audit/database/migrations/2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`
-- `packages/login-audit/database/migrations/2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`
-- `packages/login-audit/database/migrations/2026_08_12_000001_repair_legacy_login_audit_schema.php`
-
-### Settings migrations
-
-- `packages/login-audit/database/settings/2026_05_10_190858_01_add_login_audit_settings.php`
-- `packages/login-audit/database/settings/2026_06_06_000001_add_login_audit_suspicious_detection_settings.php`
-- `packages/login-audit/database/settings/2026_06_06_000002_add_login_audit_alert_settings.php`
-- `packages/login-audit/database/settings/2026_06_06_000003_add_login_audit_geo_location_setting.php`
-- `packages/login-audit/database/settings/2026_08_05_000001_add_two_factor_reset_setting.php`
-
-### Settings classes
-
-- `LoginAuditSettings`
-
-### Models
-
-- `LoginAudit`
-
-### Filament classes
-
-- `LoginAuditAdminPanelExtender`
-- `LoginAuditResource`
-- `LoginAuditInfolist`
-- `LoginAuditsTable`
-- `LoginAuditsRelationManager`
-- `LoginAuditDashboardSettingsContributor`
-- `LoginAuditSettingsSchema`
-- `LoginAuditsFilamentWidget`
-
-### Policies
-
-- `LoginAuditPolicy`
-
-### Listeners
-
-- `LogoutListener`
-- `OtherDeviceLogoutListener`
-
-### Actions
-
-- `ApplyLoginAuditSettingsAction`
-- `BuildLoginAuditPrivacyExportAction`
-- `BuildLoginAuditsCsvAction`
-- `BuildLoginAuditsQueryAction`
-- `DetectSuspiciousLoginAction`
-- `EraseLoginAuditPrivacyDataAction`
-- `ProcessCreatedLoginAuditAction`
-- `RecordLoginAuditPurgeAction`
-- `ResolveLoginAuditIpAddressAction`
-- `ResolveUnusualLoginPolicyAction`
-- `SendLoginAuditAdminAlertAction`
-- `ShouldTrackAdminActivityAction`
-- `ShouldTrackUserIpAddressesAction`
-- `UpdateLastSeenForActorAction`
-
-### Data objects
-
-- `LoginAuditEventData`
-- `LoginAuditRecordIdentityData`
-- `ProcessedLoginAuditData`
-- `UnusualLoginPolicyData`
-
-### Manifest action API
-
-- `applyLoginAuditSettings: Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction`
-- `buildLoginAuditsCsv: Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction`
-- `buildLoginAuditsQuery: Capell\LoginAudit\Actions\BuildLoginAuditsQueryAction`
-- `detectSuspiciousLogin: Capell\LoginAudit\Actions\DetectSuspiciousLoginAction`
-- `recordLoginAuditPurge: Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction`
-- `resolveLoginAuditIpAddress: Capell\LoginAudit\Actions\ResolveLoginAuditIpAddressAction`
-- `sendLoginAuditAdminAlert: Capell\LoginAudit\Actions\SendLoginAuditAdminAlertAction`
-- `shouldTrackAdminActivity: Capell\LoginAudit\Actions\ShouldTrackAdminActivityAction`
-- `shouldTrackUserIpAddresses: Capell\LoginAudit\Actions\ShouldTrackUserIpAddressesAction`
-- `updateLastSeenForActor: Capell\LoginAudit\Actions\UpdateLastSeenForActorAction`
-
-### Scheduled commands
-
-- `authentication-log:purge (daily; package registered)`
-
-### Manifest contributions
-
-- `admin-resource: Capell\LoginAudit\Manifest\LoginAuditAdminResourcesContribution`
-- `dashboard-widget: Capell\LoginAudit\Manifest\LoginAuditDashboardFilamentWidgetContribution`
-- `health-check: Capell\LoginAudit\Manifest\LoginAuditHealthContribution`
-- `model: Capell\LoginAudit\Manifest\LoginAuditModelsContribution`
-- `permission: Capell\LoginAudit\Manifest\LoginAuditPermissionsContribution`
-- `scheduled-job: Capell\LoginAudit\Manifest\LoginAuditPurgeScheduleContribution`
-- `setting: Capell\LoginAudit\Manifest\LoginAuditSettingsContribution`
-
-### Health checks
-
-- `Capell\LoginAudit\Health\LoginAuditHealthCheck`
-
-
-## Data Model
-
-- Required tables: `login_audit`.
-- Models: `LoginAudit`.
-- Migration files: `2026_05_10_190857_01_create_login_audit_table.php`, `2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`, `2026_08_12_000001_repair_legacy_login_audit_schema.php`.
-- Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: retention is scheduled through `authentication-log:purge` (daily; registered by the package provider).
+- Authentication logs admin index (admin).
+- Authentication log table filters (admin).
+- Dashboard widget (admin).
+- Authentication log settings screen (admin).
+- User edit access summary (admin).
+- User authentication logs relation manager (admin).
+- Authentication logs admin index with admin sidebar menu open (admin).
 
 ## Install Impact
 
@@ -173,13 +63,6 @@ Screenshot contract: `docs/screenshots.json`.
 - Cache tags: none declared.
 - Commands: none declared.
 
-## Common Pitfalls
-
-- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/core`.
-- Run migrations before opening package resources or public routes.
-- Review package configuration before production-like verification: `config/login-audit.php`, `Capell\LoginAudit\Settings\LoginAuditSettings`.
-- Keep the host Laravel scheduler running so package-registered schedules can execute: `authentication-log:purge (daily; package registered)`.
-
 ## Troubleshooting
 
 | Symptom | Likely cause | Check | Fix |
@@ -187,11 +70,6 @@ Screenshot contract: `docs/screenshots.json`.
 | Package surface is missing after install | Provider or manifest is not loaded | Confirm `capell.json`, package `composer.json`, and provider registration | Reinstall the package, refresh Composer autoload, and clear host caches |
 | Admin screen or command fails on missing table | Package migrations have not run | Check the tables listed in `Data Model` | Run host migrations and rerun the focused package test |
 | Background work does not run | Queue worker or declared schedule is not active | Check the jobs and scheduled commands listed in `Technical Shape` | Start the queue worker or host scheduler, then run the focused command or package test |
-
-## Quick Start
-
-1. Install the package: `composer require capell-app/login-audit`.
-2. Open the package admin surface at `/admin/login-audit/login-audits` and confirm Login Audit is available.
 
 ## Upgrading
 
@@ -207,11 +85,11 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Admin guide](docs/admin-guide.md)
 - Configuration files: [`config/login-audit.php`](config/login-audit.php).
 - [Troubleshooting](#troubleshooting)
-- [Screenshot contract](docs/screenshots.json)
+- [Developer reference](docs/reference.md)
 - [Marketplace assets](docs/assets/marketplace/)
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
-- Related packages: [Password Policy](../password-policy/README.md), [Privacy Center](../privacy-center/README.md), [Diagnostics](../diagnostics/README.md), [Access Gate](../access-gate/README.md).
+- Related packages: [Password Policy](../password-policy/README.md), [Privacy Centre](../privacy-center/README.md), [Diagnostics](../diagnostics/README.md), [Access Gate](../access-gate/README.md).
 
 <!-- prettier-ignore-end -->

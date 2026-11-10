@@ -40,7 +40,7 @@ Access Logs require a global administrator and `View:LoginAudit` (or its view-an
 
 The table is read-only through the admin, but it contains account identifiers, browser/device data, behavioural timestamps, optional location, and security findings in plaintext. IP and user-agent fingerprints use keyed HMACs rather than reversible encryption. Limit exports and notification recipients, and include queued mail, notification tables, logs, and backups in the retention review.
 
-When Privacy Center is installed, Login Audit contributes a subject export that omits internal IDs and fingerprints, and an eraser that deletes all audit rows for that subject. The daily retention task deletes old audit rows; it does not remove exported CSV files, delivered notifications, or backups.
+When Privacy Centre is installed, Login Audit contributes a subject export that omits internal IDs and fingerprints, and an eraser that deletes all audit rows for that subject. The daily retention task deletes old audit rows; it does not remove exported CSV files, delivered notifications, or backups.
 
 ## Unusual-time policy
 

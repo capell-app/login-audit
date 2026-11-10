@@ -2,16 +2,19 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        $tableName = config('login-audit.table_name', 'login_audit');
+        $tableName = TableName::resolve(Config::string('login-audit.table_name', 'login_audit'));
 
+        // The table may already exist from the upstream authentication-log package, which this package deliberately adopts.
         if (Schema::hasTable($tableName)) {
             return;
         }
@@ -37,13 +40,13 @@ return new class extends Migration
 
             $table->index(
                 ['authenticatable_type', 'authenticatable_id', 'login_at'],
-                'login_audit_auth_login_at_index',
+                TableName::namedIndex(Config::string('login-audit.table_name', 'login_audit'), 'login_audit_auth_login_at_index'),
             );
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists(config('login-audit.table_name', 'login_audit'));
+        Schema::dropIfExists(TableName::resolve(Config::string('login-audit.table_name', 'login_audit')));
     }
 };

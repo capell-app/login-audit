@@ -6,8 +6,10 @@ namespace Capell\LoginAudit\Health;
 
 use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
+use Capell\Core\Support\TableName;
 use Capell\LoginAudit\Http\Middleware\UserActivityMiddleware;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
@@ -178,8 +180,6 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
 
     private function tableName(): string
     {
-        $tableName = config('login-audit.table_name', 'login_audit');
-
-        return is_string($tableName) && $tableName !== '' ? $tableName : 'login_audit';
+        return TableName::resolve(Config::string('login-audit.table_name', 'login_audit'));
     }
 }

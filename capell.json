@@ -25,7 +25,9 @@
         "conflicts": []
     },
     "providers": {
-        "metadata": [],
+        "metadata": [
+            "Capell\\LoginAudit\\Providers\\MigrationMetadataServiceProvider"
+        ],
         "install": [],
         "auth": ["Capell\\LoginAudit\\Providers\\LoginAuditServiceProvider"],
         "runtime": ["Capell\\LoginAudit\\Providers\\LoginAuditServiceProvider"],
@@ -118,7 +120,10 @@
         },
         "sensitiveData": {
             "encryptedFields": [],
-            "hashedTokenFields": [],
+            "hashedTokenFields": [
+                "login_audit.ip_address_hash",
+                "login_audit.user_agent_hash"
+            ],
             "redactedOutputClasses": [],
             "plaintextJustifications": []
         },
@@ -167,6 +172,22 @@
     },
     "marketplace": {
         "summary": "Read-only admin access logs for Capell: track logins, failed attempts, logouts, devices, and sessions, with retention controls and evidence for security reviews.",
+        "problem": "Our administrators cannot easily investigate suspicious account sign-ins.",
+        "outcome": "Our administrators have an authentication history they can filter and export.",
+        "faq": [
+            {
+                "question": "Can administrators export sign-in records?",
+                "answer": "Admins can filter and export login records."
+            },
+            {
+                "question": "How are old authentication records removed?",
+                "answer": "The package applies configurable retention and registers a daily purge."
+            },
+            {
+                "question": "Is IP address handling configurable?",
+                "answer": "The package provides configurable IP-address handling."
+            }
+        ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",

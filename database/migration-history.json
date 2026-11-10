@@ -1,0 +1,13 @@
+{
+    "create_login_audit_table": {
+        "names": [
+            "2026_05_10_190857_01_create_login_audit_table"
+        ],
+        "sha256": [
+            "0ba2121ce94966acf659099be7601dc96b8a817ed83b216052e409081b46d19c",
+            "3678b211152c673f745df27ba5c62fcd4504454650432a495ab7ec42edda40c2",
+            "a943c3b873acddbca3eea44e1d543f6d2ea5201126f1bd35697ed8bb8418c7d9",
+            "ad25c021bd559abdfe0cbd4abddd743f935ec0caf489511884b55c498bf4f619"
+        ]
+    }
+}

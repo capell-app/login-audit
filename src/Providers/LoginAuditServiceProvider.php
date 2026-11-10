@@ -8,8 +8,11 @@ use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Support\Notifications\AdminNotificationGroupRegistry;
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Contracts\Security\SecurityInventoryContributor;
+use Capell\Core\Contracts\Security\SecurityWeaknessCheck;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
+use Capell\Core\Support\TableName;
 use Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction;
 use Capell\LoginAudit\Actions\BuildLoginAuditPrivacyExportAction;
 use Capell\LoginAudit\Actions\EraseLoginAuditPrivacyDataAction;
@@ -21,6 +24,8 @@ use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Observers\LoginAuditObserver;
 use Capell\LoginAudit\Observers\ProcessCreatedLoginAuditObserver;
 use Capell\LoginAudit\Policies\LoginAuditPolicy;
+use Capell\LoginAudit\Security\LoginAuditPurgeStaleCheck;
+use Capell\LoginAudit\Security\LoginAuditSecurityInventoryContributor;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -66,6 +71,9 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
     #[Override]
     protected function bootInstalledRuntime(): void
     {
+        $this->app->tag([LoginAuditSecurityInventoryContributor::class], SecurityInventoryContributor::TAG);
+        $this->app->tag([LoginAuditPurgeStaleCheck::class], SecurityWeaknessCheck::TAG);
+
         $this
             ->registerModels()
             ->registerPolicies()
@@ -165,7 +173,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
 
     private function registerProtectedTables(): self
     {
-        CapellCore::registerProtectedTable(fn (): string => Config::string('login-audit.table_name', 'login_audit'));
+        CapellCore::registerProtectedTable(fn (): string => TableName::resolve(Config::string('login-audit.table_name', 'login_audit')));
 
         return $this;
     }
@@ -228,7 +236,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
 
     private function syncVendorAuthenticationLogConfiguration(): void
     {
-        Config::set('authentication-log.table_name', config('login-audit.table_name', 'login_audit'));
+        Config::set('authentication-log.table_name', TableName::resolve(Config::string('login-audit.table_name', 'login_audit')));
         Config::set('authentication-log.db_connection', config('login-audit.db_connection'));
         // The first sync runs in registeringPackage(), before this package's own
         // config has merged. Overwriting the vendor listener/event maps with []

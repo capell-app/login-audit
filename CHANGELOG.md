@@ -4,6 +4,8 @@ All notable changes to `capell-app/login-audit` will be documented in this file.
 
 ## Unreleased
 
+- Added a security weakness check with package-owned posture evidence.
+
 - Rebuilt the access log index around investigation: a labelled Successful/Failed outcome, an Active/Ended session state, decoded suspicious findings, and device or browser context now read directly from a typed event projection, with the IP fingerprint abbreviated until an Inspect action reveals and copies the full pseudonymous value.
 - Added Access status, Suspicious, and Session filters to the access log resource and the user access history relation manager, keeping CSV export secondary and behaviourally unchanged.
 - Added a geo-location setting that syncs vendor location lookup for new-device and failed-login events.

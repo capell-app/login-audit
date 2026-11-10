@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Capell\LoginAudit\Models\LoginAudit;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -44,9 +46,7 @@ return new class extends Migration
 
     private function tableName(): string
     {
-        $tableName = config('login-audit.table_name', 'login_audit');
-
-        return is_string($tableName) && $tableName !== '' ? $tableName : 'login_audit';
+        return TableName::resolve(Config::string('login-audit.table_name', 'login_audit'));
     }
 
     private function backfillKeyedHashes(string $tableName): void

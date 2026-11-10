@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Capell\LoginAudit\Models\LoginAudit;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -33,11 +35,11 @@ return new class extends Migration
 
         $this->backfillHashes($tableName);
 
-        if (! Schema::hasIndex($tableName, self::INDEX)) {
+        if (! Schema::hasIndex($tableName, TableName::namedIndex(Config::string('login-audit.table_name', 'login_audit'), self::INDEX))) {
             Schema::table($tableName, function (Blueprint $table): void {
                 $table->index(
                     ['authenticatable_type', 'authenticatable_id', 'ip_address_hash', 'user_agent_hash', 'login_at'],
-                    self::INDEX,
+                    TableName::namedIndex(Config::string('login-audit.table_name', 'login_audit'), self::INDEX),
                 );
             });
         }
@@ -52,8 +54,8 @@ return new class extends Migration
         }
 
         Schema::table($tableName, function (Blueprint $table) use ($tableName): void {
-            if (Schema::hasIndex($tableName, self::INDEX)) {
-                $table->dropIndex(self::INDEX);
+            if (Schema::hasIndex($tableName, TableName::namedIndex(Config::string('login-audit.table_name', 'login_audit'), self::INDEX))) {
+                $table->dropIndex(TableName::namedIndex(Config::string('login-audit.table_name', 'login_audit'), self::INDEX));
             }
 
             if (Schema::hasColumn($tableName, 'ip_address_hash')) {
@@ -68,9 +70,7 @@ return new class extends Migration
 
     private function tableName(): string
     {
-        $tableName = config('login-audit.table_name', 'login_audit');
-
-        return is_string($tableName) && $tableName !== '' ? $tableName : 'login_audit';
+        return TableName::resolve(Config::string('login-audit.table_name', 'login_audit'));
     }
 
     private function backfillHashes(string $tableName): void
