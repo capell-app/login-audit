@@ -1,6 +1,6 @@
 # Login Audit Docs
 
-Login Audit records login, failed login, logout, and admin/user activity metadata for Capell users.
+Login Audit records login, failed login for existing accounts, logout, and admin/user activity metadata for Capell users.
 
 Start at the [package README](../README.md) when deciding whether to install this package. Use the docs below for setup, extension, debugging, and verification details.
 

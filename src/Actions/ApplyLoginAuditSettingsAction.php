@@ -22,7 +22,7 @@ final class ApplyLoginAuditSettingsAction
             $settings = resolve(LoginAuditSettings::class);
             $retentionDays = $settings->retention_days;
             $enableSuspiciousDetection = $settings->enable_suspicious_detection;
-            $enableGeoLocation = $settings->enable_geo_location;
+            $enableGeoLocation = $settings->enable_geo_location && $this->hasGeoProvider();
             $failedLoginThreshold = $settings->failed_login_threshold;
             $failedLoginWindowMinutes = $settings->failed_login_window_minutes;
             $checkUnusualLoginTimes = $settings->check_unusual_login_times;
@@ -59,5 +59,18 @@ final class ApplyLoginAuditSettingsAction
         Config::set('authentication-log.notifications.new-device.enabled', $alertNewDevices);
         Config::set('authentication-log.notifications.failed-login.enabled', $alertFailedLogins);
         Config::set('authentication-log.notifications.suspicious-activity.enabled', $alertSuspiciousLogins);
+    }
+
+    private function hasGeoProvider(): bool
+    {
+        $service = config('geoip.service');
+
+        if (! is_string($service) || trim($service) === '' || ! function_exists('geoip')) {
+            return false;
+        }
+
+        $provider = config('geoip.services.' . $service . '.class');
+
+        return is_string($provider) && class_exists($provider);
     }
 }

@@ -19,11 +19,26 @@ final class EraseLoginAuditPrivacyDataAction
 
     public function handle(Model $subject): int
     {
-        $deleted = LoginAudit::query()
+        $deleted = $this->count(LoginAudit::query()
             ->where('authenticatable_type', $subject->getMorphClass())
             ->where('authenticatable_id', $subject->getKey())
-            ->delete();
+            ->delete());
 
+        // Attempts on an unknown account carry only a keyed hash of the identifier.
+        $identifierHash = LoginAudit::identifierHash($subject->getAttribute('email'));
+
+        if ($identifierHash !== null) {
+            $deleted += $this->count(LoginAudit::query()
+                ->whereNull('authenticatable_id')
+                ->where('identifier_hash', $identifierHash)
+                ->delete());
+        }
+
+        return $deleted;
+    }
+
+    private function count(mixed $deleted): int
+    {
         return is_int($deleted) ? $deleted : 0;
     }
 }

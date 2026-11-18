@@ -1,24 +1,4 @@
 {
-    "whatThisPluginAdds": {
-        "text": "Login Audit records authentication activity, detects suspicious sign-ins, and applies configurable retention and IP-address handling.",
-        "evidence": [
-            "src/Actions/DetectSuspiciousLoginAction.php",
-            "src/Actions/ProcessCreatedLoginAuditAction.php",
-            "src/Actions/ResolveLoginAuditIpAddressAction.php",
-            "tests/Feature/Auth/LoginAuditAuthEventsTest.php",
-            "tests/Feature/Auth/ProcessCreatedLoginAuditTest.php",
-            "tests/Feature/Settings/LoginAuditSettingsTest.php"
-        ]
-    },
-    "surfaceOutcome": {
-        "text": "Admins can filter and export login records, inspect recent activity, and receive alerts for configured suspicious-login conditions.",
-        "evidence": [
-            "src/Actions/BuildLoginAuditsQueryAction.php",
-            "src/Actions/BuildLoginAuditsCsvAction.php",
-            "src/Actions/SendLoginAuditAdminAlertAction.php",
-            "tests/Feature/Filament/LoginAuditsTableTest.php"
-        ]
-    },
     "whyItMatters": {
         "developers": {
             "text": "Authentication events record exact audit rows; an after-commit observer delegates each created identity to focused detection and alert Actions. Privacy export, erasure, and retention also remain Action-owned.",
@@ -29,14 +9,6 @@
                 "src/Actions/EraseLoginAuditPrivacyDataAction.php",
                 "tests/Feature/LoginAuditPrivacyContributorTest.php",
                 "tests/Feature/Auth/ProcessCreatedLoginAuditTest.php"
-            ]
-        },
-        "teams": {
-            "text": "Operators get an evidence trail for account access and a practical way to investigate unusual sign-in activity.",
-            "evidence": [
-                "docs/overview.admin.md",
-                "src/Actions/DetectSuspiciousLoginAction.php",
-                "tests/Unit/LoginAuditFilamentCoverageTest.php"
             ]
         }
     }

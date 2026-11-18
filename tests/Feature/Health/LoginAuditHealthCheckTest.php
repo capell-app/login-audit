@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\LoginAudit\Health\LoginAuditHealthCheck;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Schema;
 
@@ -14,7 +15,7 @@ it('reports a compatible capell api version', function (): void {
 it('runs real diagnostics returning check results', function (): void {
     $results = LoginAuditHealthCheck::runDiagnostics();
 
-    expect($results)->toHaveCount(4)
+    expect($results)->toHaveCount(5)
         ->and($results->every(static fn (mixed $result): bool => $result instanceof DoctorCheckResultData))->toBeTrue();
 });
 
@@ -72,4 +73,28 @@ it('fails the middleware alias check when the frontend activity alias is missing
     expect($check->hasActivityMiddlewareAlias())->toBeFalse()
         ->and($check->activityMiddlewareAliasCheck()->passed)->toBeFalse()
         ->and(LoginAuditHealthCheck::passed())->toBeFalse();
+});
+
+it('warns when the configured user model cannot record authentication events', function (): void {
+    config()->set('auth.providers.users.model', User::class);
+
+    $result = LoginAuditHealthCheck::runDiagnostics()->firstWhere('id', 'login.audit.user.model');
+
+    expect($result?->passed)->toBeFalse()
+        ->and($result?->isWarning())->toBeTrue()
+        ->and($result?->remediation)->toContain('AuthenticationLoggable');
+});
+
+it('accepts a user model that includes authentication logging', function (): void {
+    config()->set('auth.providers.users.model', Capell\Tests\Fixtures\Models\User::class);
+
+    $result = LoginAuditHealthCheck::runDiagnostics()->firstWhere('id', 'login.audit.user.model');
+
+    expect($result?->passed)->toBeTrue();
+});
+
+it('keeps the configured retention default at ninety days before settings are available', function (): void {
+    $defaults = require dirname(__DIR__, 3) . '/config/login-audit.php';
+
+    expect($defaults['purge'])->toBe(90);
 });

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\LoginAudit\Observers;
 
 use Capell\LoginAudit\Actions\ShouldTrackUserIpAddressesAction;
+use Capell\LoginAudit\Actions\SummariseLoginAuditUserAgentAction;
 use Capell\LoginAudit\Models\LoginAudit;
 use Illuminate\Support\Facades\Schema;
 use Rappasoft\LaravelAuthenticationLog\Models\AuthenticationLog;
@@ -26,6 +27,11 @@ class LoginAuditObserver
             $hasIpAddress,
             $shouldTrackIpAddress,
         );
+
+        if ($authenticationLog->isDirty('user_agent')) {
+            $userAgent = $authenticationLog->getAttribute('user_agent');
+            $authenticationLog->setAttribute('user_agent', SummariseLoginAuditUserAgentAction::run(is_string($userAgent) ? $userAgent : null));
+        }
 
         if ($hasIpAddress) {
             unset($authenticationLog->ip_address);
@@ -60,7 +66,11 @@ class LoginAuditObserver
             $authenticationLog->setAttribute('ip_address_hash', LoginAudit::ipAddressHash($ipAddress));
         }
 
-        $authenticationLog->setAttribute('user_agent_hash', LoginAudit::userAgentHash($authenticationLog->getAttribute('user_agent')));
+        // Activity/logout writes must retain the original request fingerprint,
+        // rather than hashing the stored coarse summary on each save.
+        if ($authenticationLog->isDirty('user_agent')) {
+            $authenticationLog->setAttribute('user_agent_hash', LoginAudit::userAgentHash($authenticationLog->getAttribute('user_agent')));
+        }
     }
 
     private function hasActivityLookupHashes(): bool

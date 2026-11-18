@@ -7,9 +7,12 @@ use Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use Rappasoft\LaravelAuthenticationLog\Commands\PurgeAuthenticationLogCommand;
 use Rappasoft\LaravelAuthenticationLog\Models\AuthenticationLog as VendorLoginAudit;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
+use Torann\GeoIP\Services\IPData;
 
 function seedLoginAuditSetting(string $settingName, mixed $value): void
 {
@@ -137,3 +140,50 @@ it('does not retain vendor-created ip fingerprints when tracking is disabled', f
     expect($authenticationLog->refresh()->getAttribute('ip_address_hash'))->toBeNull()
         ->and(Schema::hasColumn($authenticationLog->getTable(), 'ip_address'))->toBeFalse();
 });
+
+it('purges records older than ninety days with the shipped defaults', function (bool $settingsAvailable): void {
+    Artisan::registerCommand(app(PurgeAuthenticationLogCommand::class));
+    $this->travelTo(CarbonImmutable::parse('2026-11-14 12:00:00', 'UTC'));
+
+    $defaults = require dirname(__DIR__, 3) . '/config/login-audit.php';
+    config()->set('login-audit.purge', $defaults['purge']);
+    config()->set('authentication-log.purge', $defaults['purge']);
+
+    if ($settingsAvailable) {
+        seedLoginAuditSetting('retention_days', 90);
+    } else {
+        app()->forgetInstance(LoginAuditSettings::class);
+        app()->bind(LoginAuditSettings::class, fn (): never => throw new RuntimeException('Settings unavailable.'));
+    }
+
+    ApplyLoginAuditSettingsAction::run();
+    $expired = LoginAudit::factory()->create(['login_at' => now()->subDays(91)]);
+    $recent = LoginAudit::factory()->create(['login_at' => now()->subDays(89)]);
+
+    capell_artisan('authentication-log:purge')->assertSuccessful();
+
+    expect(config('login-audit.purge'))->toBe(90)
+        ->and(config('authentication-log.purge'))->toBe(90)
+        ->and($expired->fresh())->toBeNull()
+        ->and($recent->fresh())->not->toBeNull();
+})->with(['settings available' => true, 'settings unavailable' => false]);
+
+it('requires an explicitly configured geo provider as well as the location setting', function (mixed $service, mixed $provider, bool $enabled): void {
+    seedLoginAuditSetting('enable_geo_location', true);
+    app()->forgetInstance(LoginAuditSettings::class);
+    config()->set('geoip.service', $service);
+    config()->set('geoip.services', ['configured' => $provider]);
+
+    ApplyLoginAuditSettingsAction::run();
+
+    expect(config('login-audit.notifications.new-device.location'))->toBe($enabled)
+        ->and(config('login-audit.notifications.failed-login.location'))->toBe($enabled)
+        ->and(config('authentication-log.notifications.new-device.location'))->toBe($enabled)
+        ->and(config('authentication-log.notifications.failed-login.location'))->toBe($enabled);
+})->with([
+    'no provider' => [null, null, false],
+    'empty provider' => ['', null, false],
+    'undefined provider' => ['missing', null, false],
+    'missing class' => ['configured', ['class' => 'MissingGeoProvider'], false],
+    'configured provider' => ['configured', ['class' => IPData::class], true],
+]);

@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
-    "description": "Review authentication activity, spot suspicious sign-ins and export login records from the admin. Configure retention, IP-address handling and suspicious-login alerts.",
+    "description": "A read-only admin list of sign-ins and failed attempts, with suspicious flags, spreadsheet export and a login history on each user page.",
     "product": {
         "group": "Capell Security & Compliance",
         "tier": "premium",
@@ -19,8 +19,7 @@
         "supports": [
             "capell-app/password-policy",
             "capell-app/privacy-center",
-            "capell-app/diagnostics",
-            "capell-app/access-gate"
+            "capell-app/diagnostics"
         ],
         "conflicts": []
     },
@@ -99,14 +98,7 @@
     },
     "settings": ["Capell\\LoginAudit\\Settings\\LoginAuditSettings"],
     "permissions": ["View:LoginAudit", "Approve:TwoFactorReset"],
-    "capabilities": [
-        "login-audit",
-        "login-audit-admin",
-        "login-audit-device-activity",
-        "login-audit-csv-export",
-        "login-audit-detection",
-        "login-audit-admin-alerts"
-    ],
+    "capabilities": ["login-audit", "login-audit-admin"],
     "security": {
         "riskTier": "sensitive",
         "publicSurface": {
@@ -121,6 +113,7 @@
         "sensitiveData": {
             "encryptedFields": [],
             "hashedTokenFields": [
+                "login_audit.identifier_hash",
                 "login_audit.ip_address_hash",
                 "login_audit.user_agent_hash"
             ],
@@ -171,63 +164,90 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "Read-only admin access logs for Capell: track logins, failed attempts, logouts, devices, and sessions, with retention controls and evidence for security reviews.",
-        "problem": "Our administrators cannot easily investigate suspicious account sign-ins.",
-        "outcome": "Our administrators have an authentication history they can filter and export.",
+        "summary": "Records admin sign-ins and failed attempts, flags suspicious ones, and keeps a login history on each user for the days you choose.",
+        "description": "Keep a searchable record of admin sign-ins and failed attempts. Filter by outcome, date, trusted device or suspicious flag, open a record for its reason, and download results as a spreadsheet. Administrators are notified in the admin about suspicious sign-ins and new devices, retention is set in days, and each user page lists that user's history.",
+        "problem": "Someone says they didn't sign in last night and I can't check who did.",
+        "outcome": "Administrators see who signed in, when and from which device.",
         "faq": [
             {
-                "question": "Can administrators export sign-in records?",
-                "answer": "Admins can filter and export login records."
+                "question": "Does it keep the addresses people sign in from?",
+                "answer": "No readable address is stored. It keeps a code made from the address, so two sign-ins from the same address still match, and you can switch that off in the settings."
             },
             {
-                "question": "How are old authentication records removed?",
-                "answer": "The package applies configurable retention and registers a daily purge."
+                "question": "Who can open the sign-in list?",
+                "answer": "Only global administrators with the right permission. The list is read-only, so nobody can edit or delete a record from it."
             },
             {
-                "question": "Is IP address handling configurable?",
-                "answer": "The package provides configurable IP-address handling."
+                "question": "How long are sign-in records kept?",
+                "answer": "Ninety days by default, and a daily clean-up removes older ones. The clean-up relies on background jobs, which your developer or host keeps running."
+            },
+            {
+                "question": "Can I get the list into a spreadsheet?",
+                "answer": "Yes. The filtered results, or the whole list, download as a spreadsheet file. Treat the file with care because it holds account names and device details."
             }
         ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",
-                "alt": "Login Audit extension preview image",
-                "caption": "Login Audit extension preview"
+                "alt": "Marketplace card titled Login Audit with two empty Authentication Logs screens beside the words Attempt, Session and Retain.",
+                "caption": "The Marketplace card for Login Audit, which records admin sign-ins and failed attempts."
             },
             {
                 "path": "docs/screenshots/login-audits-admin-index.png",
-                "alt": "Login Audit admin index listing successful and failed authentication events",
-                "caption": "Review successful and failed authentication events in the admin index"
+                "alt": "Authentication Logs table of four sign-ins with status, user, time, device and session, one Failed, and Export CSV.",
+                "caption": "See who signed in, from which device, and which attempts failed."
             },
             {
                 "path": "docs/screenshots/login-audit-table-filters.png",
-                "alt": "Login Audit table filters for access status and login date range",
-                "caption": "Filter events by access status, login date range, or cleared-by-user state"
+                "alt": "Authentication Logs table with a filter panel open for access status, suspicious, session, login dates and trusted device.",
+                "caption": "Narrow the list by outcome, suspicious flag, session state or date range."
             },
             {
                 "path": "docs/screenshots/dashboard-widget.png",
-                "alt": "Login Audit dashboard widget showing recent access activity",
-                "caption": "Surface recent access activity on the admin dashboard"
+                "alt": "System health page with a Login audits panel listing recent admin sign-ins and a View all button.",
+                "caption": "Recent sign-ins also appear on the System health page, with a link to the full list."
             },
             {
                 "path": "docs/screenshots/login-audit-settings-screen.png",
-                "alt": "Login Audit settings for retention, IP tracking, and visibility",
-                "caption": "Configure retention, IP tracking, and visibility from Capell settings"
+                "alt": "Security and Access settings with retention set to 90 days, failed login threshold 5 and switches for alerts on new devices.",
+                "caption": "Set how long records are kept, how many failures look suspicious and which alerts you want."
             },
             {
                 "path": "docs/screenshots/user-edit-access-summary.png",
-                "alt": "Login Audit user edit access summary",
-                "caption": "Review recent logins, failed attempts, devices, and active sessions while editing a user"
+                "alt": "Edit user page with a Security and Access panel counting recent logins, failed attempts, recent devices and active sessions.",
+                "caption": "A user's page gives a quick count of their recent sign-ins, devices and sessions."
             },
             {
                 "path": "docs/screenshots/user-login-audits-relation-manager.png",
-                "alt": "Login Audit user authentication history relation manager",
-                "caption": "Open user-owned authentication history with device and trusted-state context"
+                "alt": "Access log tab on a user page listing four sign-ins with status, time, device and session, and an Export CSV button.",
+                "caption": "Each user's page lists their own sign-in history and can export it."
             }
         ],
         "categories": ["admin", "operations"]
     },
     "contributionTraceability": {
-        "deferredContributions": []
+        "deferredContributions": [],
+        "contributions": [
+            {
+                "type": "admin-action-extender",
+                "key": "Capell\\LoginAudit\\Filament\\Extenders\\LoginAuditAdminPanelExtender",
+                "providerBucket": "admin"
+            },
+            {
+                "type": "admin-action-extender",
+                "key": "panel-extender:Capell\\LoginAudit\\Filament\\Extenders\\LoginAuditAdminPanelExtender",
+                "providerBucket": "admin"
+            },
+            {
+                "type": "admin-page",
+                "key": "bridge:capell-app/login-audit:Capell\\LoginAudit\\Bridges\\LoginAuditAdminBridge",
+                "providerBucket": "admin"
+            },
+            {
+                "type": "admin-page",
+                "key": "extension-management-surface:capell-app/login-audit:settings:login_audit",
+                "providerBucket": "runtime"
+            }
+        ]
     }
 }

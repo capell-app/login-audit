@@ -212,7 +212,7 @@ final class LoginAuditEventData extends Data
             return null;
         }
 
-        foreach (['Edg' => 'Edge', 'OPR' => 'Opera', 'Firefox' => 'Firefox', 'Chrome' => 'Chrome', 'Safari' => 'Safari'] as $needle => $label) {
+        foreach (['Edg' => 'Edge', 'OPR' => 'Opera', 'Opera' => 'Opera', 'Internet Explorer' => 'Internet Explorer', 'Firefox' => 'Firefox', 'Chrome' => 'Chrome', 'Safari' => 'Safari'] as $needle => $label) {
             if (str_contains($userAgent, $needle)) {
                 return $label;
             }

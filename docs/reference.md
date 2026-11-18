@@ -6,10 +6,10 @@ Developer reference for `capell-app/login-audit`. Start with the [README](../REA
 
 ## Package Details
 
-Login Audit is an **Available**, **Schema-owning** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/login-audit` and extends these surfaces: admin.
+Login Audit is an **Available** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/login-audit` and extends these surfaces: admin.
 
 - Status: Available
-- Tier: premium
+- Tier: paid
 - Bundle: security-compliance
 - Composer package: `capell-app/login-audit`
 - Namespace: `Capell\LoginAudit`
@@ -33,6 +33,7 @@ Login Audit is an **Available**, **Schema-owning** Capell package in the **Capel
 - `packages/login-audit/database/migrations/2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`
 - `packages/login-audit/database/migrations/2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`
 - `packages/login-audit/database/migrations/2026_08_12_000001_repair_legacy_login_audit_schema.php`
+- `packages/login-audit/database/migrations/2026_11_14_000001_allow_actorless_login_audit_rows.php`
 
 ### Settings migrations
 
@@ -69,6 +70,7 @@ Login Audit is an **Available**, **Schema-owning** Capell package in the **Capel
 
 - `LogoutListener`
 - `OtherDeviceLogoutListener`
+- `UnknownAccountFailedLoginListener`
 
 ### Actions
 
@@ -80,11 +82,13 @@ Login Audit is an **Available**, **Schema-owning** Capell package in the **Capel
 - `EraseLoginAuditPrivacyDataAction`
 - `ProcessCreatedLoginAuditAction`
 - `RecordLoginAuditPurgeAction`
+- `RecordUnknownAccountLoginAttemptAction`
 - `ResolveLoginAuditIpAddressAction`
 - `ResolveUnusualLoginPolicyAction`
 - `SendLoginAuditAdminAlertAction`
 - `ShouldTrackAdminActivityAction`
 - `ShouldTrackUserIpAddressesAction`
+- `SummariseLoginAuditUserAgentAction`
 - `UpdateLastSeenForActorAction`
 
 ### Data objects
@@ -130,7 +134,7 @@ Login Audit is an **Available**, **Schema-owning** Capell package in the **Capel
 
 - Required tables: `login_audit`.
 - Models: `LoginAudit`.
-- Migration files: `2026_05_10_190857_01_create_login_audit_table.php`, `2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`, `2026_08_12_000001_repair_legacy_login_audit_schema.php`.
+- Migration files: `2026_05_10_190857_01_create_login_audit_table.php`, `2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`, `2026_08_12_000001_repair_legacy_login_audit_schema.php`, `2026_11_14_000001_allow_actorless_login_audit_rows.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: retention is scheduled through `authentication-log:purge` (daily; registered by the package provider).
 

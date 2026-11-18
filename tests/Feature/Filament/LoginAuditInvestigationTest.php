@@ -374,6 +374,8 @@ it('gates the fingerprint disclosure behind the login audit view ability', funct
 it('downloads precisely the filtered investigation and retains an explicit full-log export', function (): void {
     $this->actingAsAdmin();
     $match = makeLoginAudit(['login_successful' => false, 'is_suspicious' => true, 'login_at' => now(), 'user_agent' => '=SUM(1,2)']);
+    // Exercise CSV escaping for historical raw values as well as new summaries.
+    $match->getConnection()->table($match->getTable())->where('id', $match->id)->update(['user_agent' => '=SUM(1,2)']);
     makeLoginAudit(['login_successful' => true, 'is_suspicious' => true, 'login_at' => now()]);
     makeLoginAudit(['login_successful' => false, 'is_suspicious' => false, 'login_at' => now()]);
     makeLoginAudit(['login_successful' => false, 'is_suspicious' => true, 'login_at' => now()->subDays(3)]);

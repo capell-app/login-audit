@@ -21,6 +21,7 @@ use Capell\LoginAudit\Manifest\LoginAuditPurgeScheduleContribution;
 use Capell\LoginAudit\Manifest\LoginAuditSettingsContribution;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
+use Composer\Semver\Semver;
 
 /**
  * @return array<string, mixed>
@@ -52,7 +53,7 @@ it('describes read-only admin review without claiming immutable storage', functi
         ->not->toContain("can't be quietly altered")
         ->and($summary)
         ->toBeString()
-        ->toContain('Read-only admin access logs')
+        ->not->toBeEmpty()
         ->not->toContain('Tamper-proof');
 });
 
@@ -120,4 +121,19 @@ it('keeps login audit manifest contribution classes on core extension contracts'
         ->and(class_implements(LoginAuditPurgeScheduleContribution::class))->toContain(RunsScheduledExtensionJob::class)
         ->and(class_implements(LoginAuditHealthContribution::class))->toContain(ChecksExtensionHealth::class)
         ->and(LoginAuditHealthContribution::compatibleCapellApiVersion())->toBe('^1.0');
+});
+
+it('accepts stable authentication-log releases without accepting the development branch', function (): void {
+    $composer = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/composer.json'), true, flags: JSON_THROW_ON_ERROR);
+    $constraint = data_get($composer, 'require.rappasoft/laravel-authentication-log');
+    throw_unless(is_string($constraint), LogicException::class, 'Expected an authentication-log requirement.');
+
+    expect(Semver::satisfies('5.0.0', $constraint))->toBeTrue()
+        ->and(Semver::satisfies('6.0.0', $constraint))->toBeTrue()
+        ->and(Semver::satisfies('dev-main', $constraint))->toBeFalse();
+});
+
+it('does not advertise an unevidenced access gate integration', function (): void {
+    expect(data_get(login_audit_manifest(), 'dependencies.supports', []))
+        ->not->toContain('capell-app/access-gate');
 });

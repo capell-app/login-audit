@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Data\Privacy\PrivacyErasureReceiptData;
+use Capell\Core\Data\Privacy\PrivacySubject;
+use Capell\Core\Enums\PrivacyErasureMode;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\InstalledRuntimeLifecycle;
+use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Providers\LoginAuditServiceProvider;
-use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
-use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
 use Capell\Tests\Fixtures\Models\User;
 
-it('exports and erases subject login audits through the privacy registries', function (): void {
-    app()->singleton(PrivacySubjectEraserRegistry::class);
-    app()->singleton(PrivacySubjectExporterRegistry::class);
-
+it('exports and erases subject login audits through the Core privacy registry', function (): void {
     CapellCore::forcePackageInstalled(LoginAuditServiceProvider::$packageName);
     app()->instance(InstalledRuntimeLifecycle::class, new InstalledRuntimeLifecycle(app()));
+    app()->forgetInstance(PrivacySubjectRegistry::class);
     app()->register(LoginAuditServiceProvider::class, force: true);
 
     $subject = User::factory()->create();
@@ -32,21 +32,31 @@ it('exports and erases subject login audits through the privacy registries', fun
         'authenticatable_id' => $otherSubject->getKey(),
     ]);
 
-    $exportRegistry = app(PrivacySubjectExporterRegistry::class);
-    $eraserRegistry = app(PrivacySubjectEraserRegistry::class);
-    $export = $exportRegistry->export($subject);
-    $exportedAudits = data_get($export, 'login-audit.login_audits');
+    $registry = resolve(PrivacySubjectRegistry::class);
+    $privacySubject = PrivacySubject::forModel($subject);
+    $export = $registry->export($privacySubject);
+    $exportedAudits = $export['login-audit']->data['login_audits'] ?? null;
     $exportedAudit = is_array($exportedAudits) && is_array($exportedAudits[0] ?? null) ? $exportedAudits[0] : [];
+    $result = $registry->erase($privacySubject, PrivacyErasureMode::Delete);
+    $loginAuditReceipts = array_values(array_filter(
+        $result->receipts,
+        static fn (PrivacyErasureReceiptData $receipt): bool => $receipt->contributor === 'login-audit',
+    ));
 
-    expect($exportRegistry->registeredKeys())->toBe(['login-audit'])
-        ->and($eraserRegistry->registeredKeys())->toBe(['login-audit'])
+    expect(array_keys($registry->exporters()))->toContain('login-audit')
+        ->and(array_keys($registry->erasers()))->toContain('login-audit')
         ->and($exportedAudits)->toHaveCount(1)
-        ->and($exportedAudit['user_agent'] ?? null)->toBe('Subject Browser')
+        ->and($exportedAudit['user_agent'] ?? null)->toBe('Unknown; Unknown; unknown')
+        ->and(json_encode($exportedAudit))->not->toContain('Subject Browser')
         ->and($exportedAudit)->not->toHaveKey('ip_address_hash')
         ->and($exportedAudit)->not->toHaveKey('user_agent_hash')
-        ->and($eraserRegistry->anonymize($subject))->toBe(1)
+        ->and($result->failures)->toBe([])
+        ->and($loginAuditReceipts)->toHaveCount(1)
+        ->and($loginAuditReceipts[0]->contributor)->toBe('login-audit')
+        ->and($loginAuditReceipts[0]->affectedRecords)->toBe(1)
         ->and(LoginAudit::query()->whereKey($otherAudit->getKey())->exists())->toBeTrue()
-        ->and(LoginAudit::query()->count())->toBe(1);
+        ->and(LoginAudit::query()->count())->toBe(1)
+        ->and($registry->export($privacySubject))->not->toHaveKey('login-audit');
 });
 
 it('uses keyed hashes for retained login audit fingerprints', function (): void {

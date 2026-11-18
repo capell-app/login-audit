@@ -38,7 +38,7 @@ return [
     'enable_suspicious_detection' => 'Detect Suspicious Logins',
     'enable_suspicious_detection_helper' => 'Flags repeated failed attempts, rapid location changes, and successful logins after recent failed attempts from the same device.',
     'enable_geo_location' => 'Resolve Geo Location',
-    'enable_geo_location_helper' => 'Enables the authentication-log geo lookup for new-device and failed-login events. Leave disabled unless the site has a configured geo provider and a lawful basis for location retention.',
+    'enable_geo_location_helper' => 'Looks up locations only when a developer has configured a GeoIP service. No lookup runs without a provider. Leave disabled unless the site needs to retain locations.',
     'export_csv' => 'Export CSV',
     'active_sessions' => 'Active sessions',
     'failed_login_threshold' => 'Failed Login Threshold',

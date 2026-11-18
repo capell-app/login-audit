@@ -4,11 +4,11 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "c92ce184be4d91c372f35ca125ea25f6c1308599",
-                "commit": "c92ce184be4d91c372f35ca125ea25f6c1308599",
+                "ref": "HEAD",
+                "commit": "ae9516d1e3470a4f78a12d1084665ac789d1a601",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "1da7013ad992cded00544b8722be8a4af0fc86acad1a95d9bc63a5e67da9e590",
-                    "Providers/LoginAuditServiceProvider.php": "d46bf3e3a2d94d5e75a24208c28159c2b5511278acda53b5c0e21e8daadc8219",
+                    "Providers/LoginAuditServiceProvider.php": "59ee5679c03c0803b0d21a9e49f70399147586757d735b828d6b3281d3339cb9",
                     "Providers/MigrationMetadataServiceProvider.php": "d998a11edafda2ce45e058bfe0044b0ff0d946efba3f4945c129b52e5710395a"
                 },
                 "configure": null
@@ -78,7 +78,7 @@
                         "notifications.new-device.template": "Rappasoft\\LaravelAuthenticationLog\\Notifications\\NewDevice",
                         "notifications.suspicious-activity.enabled": false,
                         "notifications.suspicious-activity.template": "Rappasoft\\LaravelAuthenticationLog\\Notifications\\SuspiciousActivity",
-                        "purge": 365,
+                        "purge": 90,
                         "suspicious.check_unusual_times": false,
                         "suspicious.enabled": true,
                         "suspicious.failed_device_window_hours": 24,
@@ -89,7 +89,9 @@
                         "suspicious.usual_hours": [
                             9, 10, 11, 12, 13, 14, 15, 16, 17
                         ],
-                        "table_name": "login_audit"
+                        "table_name": "login_audit",
+                        "unknown_account_rate_limit.decay_seconds": 60,
+                        "unknown_account_rate_limit.max_attempts": 30
                     }
                 },
                 "config-keys": [
@@ -103,7 +105,10 @@
                     "login-audit.suspicious.failed_device_window_hours",
                     "login-audit.suspicious.failed_login_window_minutes",
                     "login-audit.suspicious.location_window_minutes",
-                    "login-audit.suspicious.timezone"
+                    "login-audit.suspicious.timezone",
+                    "login-audit.unknown_account_rate_limit",
+                    "login-audit.unknown_account_rate_limit.decay_seconds",
+                    "login-audit.unknown_account_rate_limit.max_attempts"
                 ],
                 "config-values": {
                     "app.providers": [
@@ -120,6 +125,9 @@
                     "system_health:Capell\\LoginAudit\\Filament\\Widgets\\LoginAuditsFilamentWidget": "Capell\\LoginAudit\\Filament\\Widgets\\LoginAuditsFilamentWidget"
                 },
                 "listeners": {
+                    "Illuminate\\Auth\\Events\\Failed": [
+                        "Capell\\LoginAudit\\Listeners\\UnknownAccountFailedLoginListener"
+                    ],
                     "eloquent.created: Capell\\LoginAudit\\Models\\LoginAudit": [
                         "Capell\\LoginAudit\\Observers\\ProcessCreatedLoginAuditObserver@created"
                     ],
@@ -584,6 +592,12 @@
                     "capell.dashboard.settings_contributor": [
                         "Capell\\LoginAudit\\Filament\\Settings\\Contributors\\LoginAuditDashboardSettingsContributor"
                     ],
+                    "capell.privacy.subject-eraser": [
+                        "Capell\\LoginAudit\\Support\\Privacy\\LoginAuditPrivacyContributor"
+                    ],
+                    "capell.privacy.subject-exporter": [
+                        "Capell\\LoginAudit\\Support\\Privacy\\LoginAuditPrivacyContributor"
+                    ],
                     "capell.security.inventory_contributor": [
                         "Capell\\LoginAudit\\Security\\LoginAuditSecurityInventoryContributor"
                     ],
@@ -600,6 +614,12 @@
                     ],
                     "capell.dashboard.settings_contributor": [
                         "Capell\\LoginAudit\\Filament\\Settings\\Contributors\\LoginAuditDashboardSettingsContributor"
+                    ],
+                    "capell.privacy.subject-eraser": [
+                        "Capell\\LoginAudit\\Support\\Privacy\\LoginAuditPrivacyContributor"
+                    ],
+                    "capell.privacy.subject-exporter": [
+                        "Capell\\LoginAudit\\Support\\Privacy\\LoginAuditPrivacyContributor"
                     ],
                     "capell.security.inventory_contributor": [
                         "Capell\\LoginAudit\\Security\\LoginAuditSecurityInventoryContributor"
@@ -634,7 +654,7 @@
                         "notifications.new-device.template": "Rappasoft\\LaravelAuthenticationLog\\Notifications\\NewDevice",
                         "notifications.suspicious-activity.enabled": false,
                         "notifications.suspicious-activity.template": "Rappasoft\\LaravelAuthenticationLog\\Notifications\\SuspiciousActivity",
-                        "purge": 365,
+                        "purge": 90,
                         "suspicious.check_unusual_times": false,
                         "suspicious.enabled": true,
                         "suspicious.failed_device_window_hours": 24,
@@ -645,7 +665,9 @@
                         "suspicious.usual_hours": [
                             9, 10, 11, 12, 13, 14, 15, 16, 17
                         ],
-                        "table_name": "login_audit"
+                        "table_name": "login_audit",
+                        "unknown_account_rate_limit.decay_seconds": 60,
+                        "unknown_account_rate_limit.max_attempts": 30
                     }
                 },
                 "config-keys": [
@@ -658,7 +680,10 @@
                     "login-audit.suspicious.failed_device_window_hours",
                     "login-audit.suspicious.failed_login_window_minutes",
                     "login-audit.suspicious.location_window_minutes",
-                    "login-audit.suspicious.timezone"
+                    "login-audit.suspicious.timezone",
+                    "login-audit.unknown_account_rate_limit",
+                    "login-audit.unknown_account_rate_limit.decay_seconds",
+                    "login-audit.unknown_account_rate_limit.max_attempts"
                 ],
                 "config-values": {
                     "app.providers": [

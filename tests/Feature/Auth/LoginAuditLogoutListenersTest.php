@@ -103,8 +103,8 @@ it('closes every other open session on other-device logout, sparing the current 
 
     Event::dispatch(new OtherDeviceLogout('web', $user));
 
-    $closed = LoginAudit::query()->where('user_agent', 'Capell Other Device/1.0')->sole();
-    $current = LoginAudit::query()->where('user_agent', 'Capell Current Device/1.0')->sole();
+    $closed = LoginAudit::query()->where('user_agent_hash', LoginAudit::userAgentHash('Capell Other Device/1.0'))->sole();
+    $current = LoginAudit::query()->where('user_agent_hash', LoginAudit::userAgentHash('Capell Current Device/1.0'))->sole();
 
     expect($closed->logout_at)->not->toBeNull()
         ->and($closed->cleared_by_user)->toBeTrue()

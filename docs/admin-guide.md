@@ -1,6 +1,6 @@
 # Using Login Audit
 
-This guide is for owners and operators who watch sign-in activity. Login Audit records who signed in, when, from where, and on which device, keeps a record of failed attempts, and can alert you to suspicious sign-ins. It helps you spot unusual activity and keep a record for compliance. No technical knowledge is needed. Every step uses the labels you see on screen.
+This guide is for owners and operators who watch sign-in activity. Login Audit records who signed in, when, from where, and on which device, keeps a record of failed attempts for existing accounts, and can alert you to suspicious sign-ins. It helps you spot unusual activity and keep a record for compliance. No technical knowledge is needed. Every step uses the labels you see on screen.
 
 ## Using Login Audit (how-to)
 
@@ -9,7 +9,7 @@ This guide is for owners and operators who watch sign-in activity. Login Audit r
 1. In the admin sidebar, open the **Users** group.
 2. Click **Access Logs**.
 3. The list shows the **Access status** (Successful or Failed), the user, the sign-in time, the device or browser, whether the **Session** is still Active or has Ended, and any **Suspicious** finding recorded for that attempt.
-4. Both successful and failed attempts appear, so you can see the full history at a glance.
+4. Successful sign-ins and failed attempts for existing accounts appear. Attempts for unknown identifiers appear without a user; only a keyed hash of the typed identifier is kept.
 5. Click **Inspect** on a row to see the full detail: the complete IP fingerprint with a copy button, the user agent, the location, the trusted-device state, last activity and logout times, and the reasons the row was flagged as suspicious. The **IP fingerprint** is shortened in the list so it does not crowd out the information you read first.
 
 ![An administrator reviews successful and failed authentication events for the demo admin user.](screenshots/login-audits-admin-index.png)

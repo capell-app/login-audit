@@ -90,7 +90,14 @@ return [
 
     // When the clean-up command is run, delete old logs greater than `purge` days
     // Don't schedule the clean-up command if you want to keep logs forever.
-    'purge' => 365,
+    'purge' => 90,
+
+    // Failed attempts on unknown accounts are written as actorless rows. Writes are limited per client
+    // address (max_attempts per decay_seconds) so repeated guesses cannot flood the table.
+    'unknown_account_rate_limit' => [
+        'max_attempts' => 30,
+        'decay_seconds' => 60,
+    ],
 
     // If you are behind a CDN proxy, set 'behind_cdn.http_header_field' to the corresponding http header field of your CDN
     // For Cloudflare: https://developers.cloudflare.com/fundamentals/get-started/reference/http-request-headers/

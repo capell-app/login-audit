@@ -4,6 +4,7 @@ All notable changes to `capell-app/login-audit` will be documented in this file.
 
 ## Unreleased
 
+- Recorded failed attempts on unknown accounts as actorless rows holding a keyed hash of the identifier, with retention, privacy export and erasure covered.
 - Added a security weakness check with package-owned posture evidence.
 
 - Rebuilt the access log index around investigation: a labelled Successful/Failed outcome, an Active/Ended session state, decoded suspicious findings, and device or browser context now read directly from a typed event projection, with the IP fingerprint abbreviated until an Inspect action reveals and copies the full pseudonymous value.
@@ -21,6 +22,21 @@ All notable changes to `capell-app/login-audit` will be documented in this file.
 - Added real Laravel auth event coverage for successful and failed authentication logs.
 
 - Prepared package metadata and documentation for ongoing Capell 0.0.x package work.
+
+### Upgrade existing User models
+
+Add `Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable` to the User model configured in `auth.providers.users.model`. Existing applications need this change even after upgrading the package. Diagnostics reports a warning until the trait is present.
+
+```php
+use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
+
+class User extends Authenticatable
+{
+    use AuthenticationLoggable;
+}
+```
+
+Verify a successful sign-in and an incorrect password for an existing account in Access Logs. Attempts for unknown identifiers are stored without a user and with only a keyed hash of the identifier, never the address that was typed. They follow the same retention and are included in a data subject's export and erasure when the subject's email matches. The default retention is 90 days in both configuration and settings; existing saved settings keep their configured retention.
 
 ## 2026-06-03
 

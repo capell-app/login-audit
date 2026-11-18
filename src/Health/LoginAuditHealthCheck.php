@@ -6,12 +6,15 @@ namespace Capell\LoginAudit\Health;
 
 use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
+use Capell\Core\Enums\Diagnostics\DoctorCheckSeverity;
 use Capell\Core\Support\TableName;
 use Capell\LoginAudit\Http\Middleware\UserActivityMiddleware;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Override;
+use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
 
 final class LoginAuditHealthCheck implements ChecksExtensionHealth
 {
@@ -28,6 +31,7 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
         'other-device-logout',
     ];
 
+    #[Override]
     public static function compatibleCapellApiVersion(): string
     {
         return '^1.0';
@@ -44,6 +48,7 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
             $check->storageTableCheck(),
             $check->eventListenersCheck(),
             $check->captureConfigurationCheck(),
+            $check->userModelCaptureCheck(),
             $check->activityMiddlewareAliasCheck(),
         ]);
     }
@@ -135,6 +140,24 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
                 ? null
                 : (string) __('capell-login-audit::package.health.capture_configuration.remediation'),
             id: 'legacy.login.audit.capture.configuration',
+        );
+    }
+
+    public function userModelCaptureCheck(): DoctorCheckResultData
+    {
+        $model = config('auth.providers.users.model');
+        $ready = is_string($model) && class_exists($model)
+            && in_array(AuthenticationLoggable::class, class_uses_recursive($model), true);
+
+        return new DoctorCheckResultData(
+            label: (string) __('capell-login-audit::package.health.user_model.label'),
+            passed: $ready,
+            message: $ready
+                ? (string) __('capell-login-audit::package.health.user_model.ready')
+                : (string) __('capell-login-audit::package.health.user_model.not_ready'),
+            remediation: $ready ? null : (string) __('capell-login-audit::package.health.user_model.remediation'),
+            id: 'login.audit.user.model',
+            severity: DoctorCheckSeverity::Warning,
         );
     }
 

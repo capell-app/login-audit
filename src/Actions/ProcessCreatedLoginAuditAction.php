@@ -27,6 +27,11 @@ final class ProcessCreatedLoginAuditAction
             return null;
         }
 
+        // Actorless rows (unknown accounts) have no history to compare against and no admin to alert.
+        if ($loginAudit->authenticatable_id === null) {
+            return null;
+        }
+
         $isNewDevice = $this->isNewDevice($loginAudit);
         $wasSuspicious = $loginAudit->is_suspicious;
         $previousSuspiciousReason = $loginAudit->suspicious_reason;

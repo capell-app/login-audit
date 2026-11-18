@@ -1,6 +1,6 @@
 {
     "name": "capell-app/login-audit",
-    "description": "Read-only admin access logs for Capell — track logins, failed attempts, logouts, devices, and sessions, with retention controls and evidence for security reviews.",
+    "description": "Record Capell admin sign-ins and failed attempts, flag suspicious ones and show each user's login history.",
     "keywords": [
         "capell",
         "login-audit",
@@ -13,9 +13,12 @@
     "require": {
         "php": "^8.4",
         "capell-app/admin": "^1.0.72",
-        "capell-app/core": "^1.0.76",
-        "rappasoft/laravel-authentication-log": "^6.0|^5.0 || dev-main",
+        "capell-app/core": "^1.0.78",
+        "rappasoft/laravel-authentication-log": "^6.0 || ^5.0",
         "tapp/filament-authentication-log": "^4.0|^5.0"
+    },
+    "conflict": {
+        "capell-app/privacy-center": "<1.1.10"
     },
     "autoload": {
         "psr-4": {

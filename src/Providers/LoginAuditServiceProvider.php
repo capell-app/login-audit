@@ -12,14 +12,14 @@ use Capell\Core\Contracts\Security\SecurityInventoryContributor;
 use Capell\Core\Contracts\Security\SecurityWeaknessCheck;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
+use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
 use Capell\Core\Support\TableName;
 use Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction;
-use Capell\LoginAudit\Actions\BuildLoginAuditPrivacyExportAction;
-use Capell\LoginAudit\Actions\EraseLoginAuditPrivacyDataAction;
 use Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction;
 use Capell\LoginAudit\Actions\SendLoginAuditAdminAlertAction;
 use Capell\LoginAudit\Filament\Settings\LoginAuditSettingsSchema;
 use Capell\LoginAudit\Http\Middleware\UserActivityMiddleware;
+use Capell\LoginAudit\Listeners\UnknownAccountFailedLoginListener;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Observers\LoginAuditObserver;
 use Capell\LoginAudit\Observers\ProcessCreatedLoginAuditObserver;
@@ -27,11 +27,14 @@ use Capell\LoginAudit\Policies\LoginAuditPolicy;
 use Capell\LoginAudit\Security\LoginAuditPurgeStaleCheck;
 use Capell\LoginAudit\Security\LoginAuditSecurityInventoryContributor;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
+use Capell\LoginAudit\Support\Privacy\LoginAuditPrivacyContributor;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Override;
@@ -56,6 +59,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
                 '2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table',
                 '2026_07_10_000001_drop_plaintext_ip_from_login_audit_table',
                 '2026_08_12_000001_repair_legacy_login_audit_schema',
+                '2026_11_14_000001_allow_actorless_login_audit_rows',
             ]);
     }
 
@@ -80,10 +84,12 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
             ->registerSettings()
             ->syncSettings()
             ->registerNotificationGroups()
-            ->registerPrivacyCenterContributors()
+            ->registerPrivacyContributors()
             ->registerProtectedTables()
             ->registerMiddlewareAliases()
             ->registerPurgeSchedule();
+
+        Event::listen(Failed::class, UnknownAccountFailedLoginListener::class);
 
         VendorLoginAudit::observe([
             LoginAuditObserver::class,
@@ -178,32 +184,10 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
         return $this;
     }
 
-    private function registerPrivacyCenterContributors(): self
+    private function registerPrivacyContributors(): self
     {
-        $eraserRegistryClass = implode('\\', ['Capell', 'PrivacyCenter', 'Support', 'PrivacySubjectEraserRegistry']);
-        $exporterRegistryClass = implode('\\', ['Capell', 'PrivacyCenter', 'Support', 'PrivacySubjectExporterRegistry']);
-
-        if (class_exists($eraserRegistryClass) && $this->app->bound($eraserRegistryClass)) {
-            $eraserRegistry = $this->app->make($eraserRegistryClass);
-
-            if (is_object($eraserRegistry) && method_exists($eraserRegistry, 'register')) {
-                $eraserRegistry->register(
-                    'login-audit',
-                    static fn (Model $subject): int => EraseLoginAuditPrivacyDataAction::run($subject),
-                );
-            }
-        }
-
-        if (class_exists($exporterRegistryClass) && $this->app->bound($exporterRegistryClass)) {
-            $exporterRegistry = $this->app->make($exporterRegistryClass);
-
-            if (is_object($exporterRegistry) && method_exists($exporterRegistry, 'register')) {
-                $exporterRegistry->register(
-                    'login-audit',
-                    static fn (Model $subject): array => BuildLoginAuditPrivacyExportAction::run($subject),
-                );
-            }
-        }
+        $this->app->tag([LoginAuditPrivacyContributor::class], PrivacySubjectRegistry::EXPORTER_TAG);
+        $this->app->tag([LoginAuditPrivacyContributor::class], PrivacySubjectRegistry::ERASER_TAG);
 
         return $this;
     }

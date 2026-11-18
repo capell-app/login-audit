@@ -1,6 +1,6 @@
 ## What it does
 
-Login Audit records successful logins, failed attempts, logouts, other-device logouts, device details, and recent activity. It can flag suspicious patterns, notify the affected user and an admin notification group, and expose a read-only security summary on user records.
+Login Audit records successful logins, failed attempts for existing accounts, logouts, other-device logouts, device details, and recent activity. It can flag suspicious patterns, notify the affected user and an admin notification group, and expose a read-only security summary on user records.
 
 ## Setup requirements
 

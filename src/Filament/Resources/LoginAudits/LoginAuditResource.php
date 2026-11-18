@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Filament\Resources\LoginAudits;
 
+use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Admin\Filament\Concerns\HasConfiguredTable;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
 use Capell\LoginAudit\Models\LoginAudit;
@@ -36,6 +37,7 @@ class LoginAuditResource extends AuthenticationLogResource
     #[Override]
     public static function getNavigationGroup(): ?string
     {
-        return (string) __('capell-admin::navigation.group_users');
+        // The vendor parent declares ?string, so this returns the case value, which the sidebar resolves to Users.
+        return NavigationGroupEnum::Users->value;
     }
 }

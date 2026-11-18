@@ -2,27 +2,27 @@
 
 <!-- prettier-ignore-start -->
 
-## What It Does
+Administrators get a list of sign-ins to the admin area and failed attempts on both existing and unknown accounts. Each line shows who signed in, on which device and whether it worked, and you can filter the list. A developer switches recording on once, and Diagnostics warns when that step is missing.
 
-Login Audit records authentication activity, detects suspicious sign-ins, and applies configurable retention and IP-address handling.
+Capell marks an attempt as suspicious after repeated failures, or when a device that failed in the last 24 hours then gets in. A new device signing in raises a notification too. Administrators see these in the admin with a link to the list, and the number of failures and their time window are set on the settings screen.
+
+Only global administrators with the right permission can open the list, which is read-only. By default, the address a sign-in came from is not stored. A code made from it is kept, so two sign-ins from the same address still match.
+
+Records are kept for 90 days by default, and a daily clean-up removes older ones. That clean-up needs background jobs running on your server. Open any user in the admin and their sign-in history is listed below their details. Filtered results or the whole list download as a spreadsheet file.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/login-audit).
 - **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/login-audit).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.76`, `rappasoft/laravel-authentication-log ^6.0|^5.0 || dev-main`, `tapp/filament-authentication-log ^4.0|^5.0`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.78`, `rappasoft/laravel-authentication-log ^6.0 || ^5.0`, `tapp/filament-authentication-log ^4.0|^5.0`.
 - **Install:** `composer require capell-app/login-audit`.
-
-Admins can filter and export login records, inspect recent activity, and receive alerts for configured suspicious-login conditions.
-
-## Who It Is For
-
-**For developers:** Authentication events record exact audit rows; an after-commit observer delegates each created identity to focused detection and alert Actions. Privacy export, erasure, and retention also remain Action-owned.
-
-**For teams:** Operators get an evidence trail for account access and a practical way to investigate unusual sign-in activity.
 
 ## Quick Start
 
 1. Install the package: `composer require capell-app/login-audit`.
 2. Open the package admin surface at `/admin/login-audit/login-audits` and confirm Login Audit is available.
+
+## For Developers
+
+Authentication events record exact audit rows; an after-commit observer delegates each created identity to focused detection and alert Actions. Privacy export, erasure, and retention also remain Action-owned.
 
 ## Configure
 
@@ -31,7 +31,7 @@ Admins can filter and export login records, inspect recent activity, and receive
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.76`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.78`.
 - Run migrations before opening package resources or public routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `authentication-log:purge (daily; package registered)`.
 
@@ -73,9 +73,22 @@ Admins can filter and export login records, inspect recent activity, and receive
 
 ## Upgrading
 
-No manual steps between minor versions.
-
 Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
+
+### Unreleased: Upgrade existing User models
+
+Add `Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable` to the User model configured in `auth.providers.users.model`. Existing applications need this change even after upgrading the package. Diagnostics reports a warning until the trait is present.
+
+```php
+use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
+
+class User extends Authenticatable
+{
+    use AuthenticationLoggable;
+}
+```
+
+Verify a successful sign-in and an incorrect password for an existing account in Access Logs. Attempts for unknown identifiers are stored without a user and with only a keyed hash of the identifier, never the address that was typed. They follow the same retention and are included in a data subject's export and erasure when the subject's email matches. The default retention is 90 days in both configuration and settings; existing saved settings keep their configured retention.
 
 ## Next Steps
 
@@ -90,6 +103,6 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
-- Related packages: [Password Policy](../password-policy/README.md), [Privacy Centre](../privacy-center/README.md), [Diagnostics](../diagnostics/README.md), [Access Gate](../access-gate/README.md).
+- Related packages: [Password Policy](../password-policy/README.md), [Privacy Centre](../privacy-center/README.md), [Diagnostics](../diagnostics/README.md).
 
 <!-- prettier-ignore-end -->

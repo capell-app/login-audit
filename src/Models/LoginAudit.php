@@ -18,8 +18,9 @@ use UnexpectedValueException;
 
 /**
  * @property int $id
- * @property string $authenticatable_type
- * @property int $authenticatable_id
+ * @property string|null $authenticatable_type
+ * @property int|null $authenticatable_id
+ * @property string|null $identifier_hash
  * @property string|null $ip_address_hash
  * @property string|null $user_agent
  * @property string|null $user_agent_hash
@@ -35,7 +36,7 @@ use UnexpectedValueException;
  * @property CarbonImmutable|null $last_seen_at
  * @property bool $is_suspicious
  * @property string|null $suspicious_reason
- * @property-read Model $authenticatable
+ * @property-read Model|null $authenticatable
  *
  * @method static Builder<static>|LoginAudit active()
  * @method static LoginAuditFactory factory($count = null, $state = [])
@@ -89,6 +90,18 @@ class LoginAudit extends AuthenticationLog
         }
 
         return self::keyedHash($userAgent);
+    }
+
+    /**
+     * Keyed hash of a submitted login identifier, normalised so that case and surrounding whitespace do not split one account's attempts.
+     */
+    public static function identifierHash(mixed $identifier): ?string
+    {
+        if (! is_string($identifier) || trim($identifier) === '') {
+            return null;
+        }
+
+        return self::keyedHash('identifier:' . mb_strtolower(trim($identifier)));
     }
 
     /**

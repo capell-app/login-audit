@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use BezhanSalleh\FilamentShield\Support\Utils;
+use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
@@ -65,7 +66,7 @@ it('configures the vendor authentication log table to display user names', funct
 
 it('uses operator friendly access log navigation under users', function (): void {
     expect(LoginAuditResource::getNavigationLabel())->toBe('Access Logs')
-        ->and(LoginAuditResource::getNavigationGroup())->toBe(__('capell-admin::navigation.group_users'));
+        ->and(LoginAuditResource::getNavigationGroup())->toBe(NavigationGroupEnum::Users->value);
 });
 
 it('requires global administration and explicit login audit permission for resource access', function (): void {
@@ -89,11 +90,16 @@ it('requires global administration and explicit login audit permission for resou
 
 it('neutralizes spreadsheet formula prefixes in login audit csv exports', function (): void {
     $user = User::factory()->create(['name' => " \t=1+1"]);
-    LoginAudit::factory()->create([
+    $audit = LoginAudit::factory()->create([
         'authenticatable_type' => $user->getMorphClass(),
         'authenticatable_id' => $user->getKey(),
         'user_agent' => '=HYPERLINK("https://attacker.test")',
         'suspicious_reason' => "\t+cmd|' /C calc'!A0",
+    ]);
+
+    // Historical rows can still contain raw user agents until retention purges them.
+    $audit->getConnection()->table($audit->getTable())->where('id', $audit->id)->update([
+        'user_agent' => '=HYPERLINK("https://attacker.test")',
     ]);
 
     $csv = BuildLoginAuditsCsvAction::run();
