@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Listeners;
 
+use Capell\Core\Actions\Extensions\RunUnderPackageAdmissionAction;
 use Capell\LoginAudit\Actions\RecordUnknownAccountLoginAttemptAction;
+use Capell\LoginAudit\Providers\LoginAuditServiceProvider;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\Request;
 
@@ -14,6 +16,8 @@ final readonly class UnknownAccountFailedLoginListener
 
     public function handle(Failed $event): void
     {
-        RecordUnknownAccountLoginAttemptAction::run($event, $this->request);
+        RunUnderPackageAdmissionAction::run(LoginAuditServiceProvider::$packageName, function () use ($event): void {
+            RecordUnknownAccountLoginAttemptAction::run($event, $this->request);
+        });
     }
 }

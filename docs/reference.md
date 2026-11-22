@@ -68,6 +68,8 @@ Login Audit is an **Available** Capell package in the **Capell Security & Compli
 
 ### Listeners
 
+- `FailedLoginListener`
+- `LoginListener`
 - `LogoutListener`
 - `OtherDeviceLogoutListener`
 - `UnknownAccountFailedLoginListener`

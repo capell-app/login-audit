@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
+use Capell\LoginAudit\Listeners\FailedLoginListener;
+use Capell\LoginAudit\Listeners\LoginListener;
 use Capell\LoginAudit\Listeners\LogoutListener;
 use Capell\LoginAudit\Listeners\OtherDeviceLogoutListener;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\OtherDeviceLogout;
-use Rappasoft\LaravelAuthenticationLog\Listeners\FailedLoginListener;
-use Rappasoft\LaravelAuthenticationLog\Listeners\LoginListener;
 use Rappasoft\LaravelAuthenticationLog\Notifications\FailedLogin;
 use Rappasoft\LaravelAuthenticationLog\Notifications\NewDevice;
 use Rappasoft\LaravelAuthenticationLog\Notifications\SuspiciousActivity;

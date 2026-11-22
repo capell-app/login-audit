@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Listeners;
 
+use Capell\Core\Actions\Extensions\RunUnderPackageAdmissionAction;
 use Capell\LoginAudit\Models\LoginAudit;
+use Capell\LoginAudit\Providers\LoginAuditServiceProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,49 +27,51 @@ class OtherDeviceLogoutListener extends BaseOtherDeviceLogoutListener
 {
     public function handle(OtherDeviceLogout $event): void
     {
-        $user = $event->user;
+        RunUnderPackageAdmissionAction::run(LoginAuditServiceProvider::$packageName, function () use ($event): void {
+            $user = $event->user;
 
-        if (! $user instanceof Model) {
-            return;
-        }
-
-        if (! in_array(AuthenticationLoggable::class, class_uses_recursive($user::class), true)) {
-            return;
-        }
-
-        $ip = $this->resolveIpAddress();
-        $userAgent = $this->request->userAgent();
-        $deviceId = DeviceFingerprint::generate($this->request);
-
-        $authenticationLog = $this->authenticationsFor($user)->fromDevice($deviceId)->first();
-
-        if (! $authenticationLog instanceof LoginAudit) {
-            $authenticationLog = $this->authenticationsFor($user)
-                ->where('ip_address_hash', LoginAudit::ipAddressHash($ip))
-                ->where('user_agent_hash', LoginAudit::userAgentHash($userAgent))
-                ->first();
-        }
-
-        if (! $authenticationLog instanceof LoginAudit) {
-            // See LogoutListener: hashes are written directly because the
-            // plaintext ip_address column no longer exists and the saving
-            // observer may not be registered yet, and set rather than
-            // mass-assigned because they are absent from the vendor $fillable.
-            $authenticationLog = new LoginAudit;
-            $authenticationLog->ip_address_hash = LoginAudit::ipAddressHash($ip);
-            $authenticationLog->user_agent_hash = LoginAudit::userAgentHash($userAgent);
-            $authenticationLog->user_agent = $userAgent;
-            $authenticationLog->device_id = $deviceId;
-        }
-
-        foreach ($this->authenticationsFor($user)->successful()->whereNull('logout_at')->get() as $log) {
-            if ($log->id !== $authenticationLog->id) {
-                $log->update([
-                    'cleared_by_user' => true,
-                    'logout_at' => CarbonImmutable::now(),
-                ]);
+            if (! $user instanceof Model) {
+                return;
             }
-        }
+
+            if (! in_array(AuthenticationLoggable::class, class_uses_recursive($user::class), true)) {
+                return;
+            }
+
+            $ip = $this->resolveIpAddress();
+            $userAgent = $this->request->userAgent();
+            $deviceId = DeviceFingerprint::generate($this->request);
+
+            $authenticationLog = $this->authenticationsFor($user)->fromDevice($deviceId)->first();
+
+            if (! $authenticationLog instanceof LoginAudit) {
+                $authenticationLog = $this->authenticationsFor($user)
+                    ->where('ip_address_hash', LoginAudit::ipAddressHash($ip))
+                    ->where('user_agent_hash', LoginAudit::userAgentHash($userAgent))
+                    ->first();
+            }
+
+            if (! $authenticationLog instanceof LoginAudit) {
+                // See LogoutListener: hashes are written directly because the
+                // plaintext ip_address column no longer exists and the saving
+                // observer may not be registered yet, and set rather than
+                // mass-assigned because they are absent from the vendor $fillable.
+                $authenticationLog = new LoginAudit;
+                $authenticationLog->ip_address_hash = LoginAudit::ipAddressHash($ip);
+                $authenticationLog->user_agent_hash = LoginAudit::userAgentHash($userAgent);
+                $authenticationLog->user_agent = $userAgent;
+                $authenticationLog->device_id = $deviceId;
+            }
+
+            foreach ($this->authenticationsFor($user)->successful()->whereNull('logout_at')->get() as $log) {
+                if ($log->id !== $authenticationLog->id) {
+                    $log->update([
+                        'cleared_by_user' => true,
+                        'logout_at' => CarbonImmutable::now(),
+                    ]);
+                }
+            }
+        });
     }
 
     /**

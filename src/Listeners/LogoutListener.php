@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Listeners;
 
+use Capell\Core\Actions\Extensions\RunUnderPackageAdmissionAction;
 use Capell\LoginAudit\Models\LoginAudit;
+use Capell\LoginAudit\Providers\LoginAuditServiceProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,48 +34,50 @@ class LogoutListener extends BaseLogoutListener
 {
     public function handle(Logout $event): void
     {
-        $user = $event->user;
+        RunUnderPackageAdmissionAction::run(LoginAuditServiceProvider::$packageName, function () use ($event): void {
+            $user = $event->user;
 
-        if (! $user instanceof Model) {
-            return;
-        }
+            if (! $user instanceof Model) {
+                return;
+            }
 
-        if (! in_array(AuthenticationLoggable::class, class_uses_recursive($user::class), true)) {
-            return;
-        }
+            if (! in_array(AuthenticationLoggable::class, class_uses_recursive($user::class), true)) {
+                return;
+            }
 
-        $ip = $this->resolveIpAddress();
-        $userAgent = $this->request->userAgent();
-        $deviceId = DeviceFingerprint::generate($this->request);
+            $ip = $this->resolveIpAddress();
+            $userAgent = $this->request->userAgent();
+            $deviceId = DeviceFingerprint::generate($this->request);
 
-        $log = $this->authenticationsFor($user)->fromDevice($deviceId)->first();
+            $log = $this->authenticationsFor($user)->fromDevice($deviceId)->first();
 
-        if (! $log instanceof LoginAudit) {
-            $log = $this->authenticationsFor($user)
-                ->where('ip_address_hash', LoginAudit::ipAddressHash($ip))
-                ->where('user_agent_hash', LoginAudit::userAgentHash($userAgent))
-                ->first();
-        }
+            if (! $log instanceof LoginAudit) {
+                $log = $this->authenticationsFor($user)
+                    ->where('ip_address_hash', LoginAudit::ipAddressHash($ip))
+                    ->where('user_agent_hash', LoginAudit::userAgentHash($userAgent))
+                    ->first();
+            }
 
-        if (! $log instanceof LoginAudit) {
-            // The plaintext ip_address column no longer exists; write the
-            // lookup hashes directly rather than relying on the saving
-            // observer (not yet registered while the package boot is gated,
-            // e.g. during seeding). Set rather than mass-assign: the vendor
-            // model's $fillable predates these columns and lists ip_address
-            // instead, so a constructor array throws MassAssignmentException.
-            $log = new LoginAudit;
-            $log->ip_address_hash = LoginAudit::ipAddressHash($ip);
-            $log->user_agent_hash = LoginAudit::userAgentHash($userAgent);
-            $log->user_agent = $userAgent;
-            $log->device_id = $deviceId;
-        }
+            if (! $log instanceof LoginAudit) {
+                // The plaintext ip_address column no longer exists; write the
+                // lookup hashes directly rather than relying on the saving
+                // observer (not yet registered while the package boot is gated,
+                // e.g. during seeding). Set rather than mass-assign: the vendor
+                // model's $fillable predates these columns and lists ip_address
+                // instead, so a constructor array throws MassAssignmentException.
+                $log = new LoginAudit;
+                $log->ip_address_hash = LoginAudit::ipAddressHash($ip);
+                $log->user_agent_hash = LoginAudit::userAgentHash($userAgent);
+                $log->user_agent = $userAgent;
+                $log->device_id = $deviceId;
+            }
 
-        $log->logout_at = CarbonImmutable::now();
-        $log->updateLastActivity();
+            $log->logout_at = CarbonImmutable::now();
+            $log->updateLastActivity();
 
-        $log->authenticatable()->associate($user);
-        $log->save();
+            $log->authenticatable()->associate($user);
+            $log->save();
+        });
     }
 
     /**

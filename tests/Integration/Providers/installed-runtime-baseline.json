@@ -5,7 +5,7 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "ae9516d1e3470a4f78a12d1084665ac789d1a601",
+                "commit": "edea555331d16646a6868a8bee3fcd1fe390c413",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "1da7013ad992cded00544b8722be8a4af0fc86acad1a95d9bc63a5e67da9e590",
                     "Providers/LoginAuditServiceProvider.php": "59ee5679c03c0803b0d21a9e49f70399147586757d735b828d6b3281d3339cb9",
@@ -66,8 +66,8 @@
                         "events.logout": "Illuminate\\Auth\\Events\\Logout",
                         "events.other-device-logout": "Illuminate\\Auth\\Events\\OtherDeviceLogout",
                         "hash_secret": "<secret>",
-                        "listeners.failed": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\FailedLoginListener",
-                        "listeners.login": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\LoginListener",
+                        "listeners.failed": "Capell\\LoginAudit\\Listeners\\FailedLoginListener",
+                        "listeners.login": "Capell\\LoginAudit\\Listeners\\LoginListener",
                         "listeners.logout": "Capell\\LoginAudit\\Listeners\\LogoutListener",
                         "listeners.other-device-logout": "Capell\\LoginAudit\\Listeners\\OtherDeviceLogoutListener",
                         "notifications.failed-login.enabled": false,
@@ -642,8 +642,8 @@
                         "events.logout": "Illuminate\\Auth\\Events\\Logout",
                         "events.other-device-logout": "Illuminate\\Auth\\Events\\OtherDeviceLogout",
                         "hash_secret": "<secret>",
-                        "listeners.failed": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\FailedLoginListener",
-                        "listeners.login": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\LoginListener",
+                        "listeners.failed": "Capell\\LoginAudit\\Listeners\\FailedLoginListener",
+                        "listeners.login": "Capell\\LoginAudit\\Listeners\\LoginListener",
                         "listeners.logout": "Capell\\LoginAudit\\Listeners\\LogoutListener",
                         "listeners.other-device-logout": "Capell\\LoginAudit\\Listeners\\OtherDeviceLogoutListener",
                         "notifications.failed-login.enabled": false,
