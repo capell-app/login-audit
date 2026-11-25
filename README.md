@@ -28,6 +28,7 @@ Authentication events record exact audit rows; an after-commit observer delegate
 
 - **Configuration files:** `config/login-audit.php`.
 - **Admin settings:** `Capell\LoginAudit\Settings\LoginAuditSettings`.
+- **Commands:** `php artisan login-audit:hash-secrets`.
 
 ## Limits And Pitfalls
 
@@ -61,7 +62,7 @@ Authentication events record exact audit rows; an after-commit observer delegate
 - Settings: `Capell\LoginAudit\Settings\LoginAuditSettings`.
 - Queues or schedules: scheduled commands `authentication-log:purge (daily; package registered)`.
 - Cache tags: none declared.
-- Commands: none declared.
+- Commands: `login-audit:hash-secrets`.
 
 ## Troubleshooting
 
@@ -75,18 +76,11 @@ Authentication events record exact audit rows; an after-commit observer delegate
 
 Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 
-### Unreleased: Upgrade existing User models
+### Unreleased: Upgrade: the User model needs no Login Audit code
 
-Add `Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable` to the User model configured in `auth.providers.users.model`. Existing applications need this change even after upgrading the package. Diagnostics reports a warning until the trait is present.
+Login Audit records every Eloquent user that signs in. Remove `Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable` from the User model and any direct `rappasoft/laravel-authentication-log` requirement from the application if they were added only for Login Audit; keeping them is harmless. A custom notification template should extend the package's `NewDeviceNotification`, `FailedLoginNotification` or `SuspiciousActivityNotification`.
 
-```php
-use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
-
-class User extends Authenticatable
-{
-    use AuthenticationLoggable;
-}
-```
+Browsers are recognised by the `capell_login_device` cookie, so each browser is reported as a new device once after this upgrade. Add the cookie to the site's cookie notice as strictly necessary for account security.
 
 Verify a successful sign-in and an incorrect password for an existing account in Access Logs. Attempts for unknown identifiers are stored without a user and with only a keyed hash of the identifier, never the address that was typed. They follow the same retention and are included in a data subject's export and erasure when the subject's email matches. The default retention is 90 days in both configuration and settings; existing saved settings keep their configured retention.
 

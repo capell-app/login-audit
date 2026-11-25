@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "edea555331d16646a6868a8bee3fcd1fe390c413",
+                "commit": "ac9cd8d8dd3882bd034db7b18b54741482847e94",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "1da7013ad992cded00544b8722be8a4af0fc86acad1a95d9bc63a5e67da9e590",
-                    "Providers/LoginAuditServiceProvider.php": "59ee5679c03c0803b0d21a9e49f70399147586757d735b828d6b3281d3339cb9",
+                    "Providers/LoginAuditServiceProvider.php": "0d9cf9fbbc5a38ee01f94cfa9f46b3f699c7b5bedcbfe9660b465a613c0ca678",
                     "Providers/MigrationMetadataServiceProvider.php": "d998a11edafda2ce45e058bfe0044b0ff0d946efba3f4945c129b52e5710395a"
                 },
                 "configure": null
@@ -52,7 +52,54 @@
                             }
                         ],
                         "shared": true
+                    },
+                    "Rappasoft\\LaravelAuthenticationLog\\Listeners\\FailedLoginListener": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\FailedLoginListener",
+                                "concrete": "Capell\\LoginAudit\\Listeners\\FailedLoginListener"
+                            }
+                        ],
+                        "shared": false
+                    },
+                    "Rappasoft\\LaravelAuthenticationLog\\Listeners\\LoginListener": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\LoginListener",
+                                "concrete": "Capell\\LoginAudit\\Listeners\\LoginListener"
+                            }
+                        ],
+                        "shared": false
+                    },
+                    "Rappasoft\\LaravelAuthenticationLog\\Listeners\\LogoutListener": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\LogoutListener",
+                                "concrete": "Capell\\LoginAudit\\Listeners\\LogoutListener"
+                            }
+                        ],
+                        "shared": false
+                    },
+                    "Rappasoft\\LaravelAuthenticationLog\\Listeners\\OtherDeviceLogoutListener": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\OtherDeviceLogoutListener",
+                                "concrete": "Capell\\LoginAudit\\Listeners\\OtherDeviceLogoutListener"
+                            }
+                        ],
+                        "shared": false
                     }
+                },
+                "commands": {
+                    "login-audit:hash-secrets": "Capell\\LoginAudit\\Console\\Commands\\LoginAuditHashSecretsCommand"
                 },
                 "config-defaults": {
                     "login-audit.php": {
@@ -61,6 +108,8 @@
                         "admin_alerts.suspicious_logins": true,
                         "behind_cdn": false,
                         "db_connection": null,
+                        "device_cookie.lifetime_days": 400,
+                        "device_cookie.name": "capell_login_device",
                         "events.failed": "Illuminate\\Auth\\Events\\Failed",
                         "events.login": "Illuminate\\Auth\\Events\\Login",
                         "events.logout": "Illuminate\\Auth\\Events\\Logout",
@@ -72,12 +121,20 @@
                         "listeners.other-device-logout": "Capell\\LoginAudit\\Listeners\\OtherDeviceLogoutListener",
                         "notifications.failed-login.enabled": false,
                         "notifications.failed-login.location": false,
-                        "notifications.failed-login.template": "Rappasoft\\LaravelAuthenticationLog\\Notifications\\FailedLogin",
+                        "notifications.failed-login.rate_limit": 5,
+                        "notifications.failed-login.rate_limit_decay": 60,
+                        "notifications.failed-login.template": "Capell\\LoginAudit\\Notifications\\FailedLoginNotification",
                         "notifications.new-device.enabled": true,
                         "notifications.new-device.location": false,
-                        "notifications.new-device.template": "Rappasoft\\LaravelAuthenticationLog\\Notifications\\NewDevice",
+                        "notifications.new-device.new_user_threshold_minutes": 1,
+                        "notifications.new-device.rate_limit": 3,
+                        "notifications.new-device.rate_limit_decay": 60,
+                        "notifications.new-device.template": "Capell\\LoginAudit\\Notifications\\NewDeviceNotification",
                         "notifications.suspicious-activity.enabled": false,
-                        "notifications.suspicious-activity.template": "Rappasoft\\LaravelAuthenticationLog\\Notifications\\SuspiciousActivity",
+                        "notifications.suspicious-activity.rate_limit": 3,
+                        "notifications.suspicious-activity.rate_limit_decay": 60,
+                        "notifications.suspicious-activity.template": "Capell\\LoginAudit\\Notifications\\SuspiciousActivityNotification",
+                        "previous_hash_secrets": "<secret>",
                         "purge": 90,
                         "suspicious.check_unusual_times": false,
                         "suspicious.enabled": true,
@@ -99,8 +156,12 @@
                     "login-audit.admin_alerts.failed_logins",
                     "login-audit.admin_alerts.new_devices",
                     "login-audit.admin_alerts.suspicious_logins",
+                    "login-audit.device_cookie",
+                    "login-audit.device_cookie.lifetime_days",
+                    "login-audit.device_cookie.name",
                     "login-audit.hash_secret",
                     "login-audit.login_audit_model",
+                    "login-audit.previous_hash_secrets",
                     "login-audit.suspicious.enabled",
                     "login-audit.suspicious.failed_device_window_hours",
                     "login-audit.suspicious.failed_login_window_minutes",
@@ -419,6 +480,7 @@
                             "login_audit_security_alerts": [
                                 "Capell\\Admin\\Data\\Notifications\\AdminNotificationGroupData",
                                 {
+                                    "canReceive": null,
                                     "defaultRecipients": [
                                         "<package>/src/Providers/LoginAuditServiceProvider.php",
                                         "Capell\\LoginAudit\\Providers\\LoginAuditServiceProvider():Illuminate\\Database\\Eloquent\\Collection bound=Capell\\LoginAudit\\Providers\\LoginAuditServiceProvider source=37131ae8ac2d21f35d5fc8e2d64be422",
@@ -630,6 +692,55 @@
                 }
             },
             "uninstalledSurfaces": {
+                "bindings": {
+                    "Rappasoft\\LaravelAuthenticationLog\\Listeners\\FailedLoginListener": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\FailedLoginListener",
+                                "concrete": "Capell\\LoginAudit\\Listeners\\FailedLoginListener"
+                            }
+                        ],
+                        "shared": false
+                    },
+                    "Rappasoft\\LaravelAuthenticationLog\\Listeners\\LoginListener": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\LoginListener",
+                                "concrete": "Capell\\LoginAudit\\Listeners\\LoginListener"
+                            }
+                        ],
+                        "shared": false
+                    },
+                    "Rappasoft\\LaravelAuthenticationLog\\Listeners\\LogoutListener": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\LogoutListener",
+                                "concrete": "Capell\\LoginAudit\\Listeners\\LogoutListener"
+                            }
+                        ],
+                        "shared": false
+                    },
+                    "Rappasoft\\LaravelAuthenticationLog\\Listeners\\OtherDeviceLogoutListener": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Rappasoft\\LaravelAuthenticationLog\\Listeners\\OtherDeviceLogoutListener",
+                                "concrete": "Capell\\LoginAudit\\Listeners\\OtherDeviceLogoutListener"
+                            }
+                        ],
+                        "shared": false
+                    }
+                },
+                "commands": {
+                    "login-audit:hash-secrets": "Capell\\LoginAudit\\Console\\Commands\\LoginAuditHashSecretsCommand"
+                },
                 "config-defaults": {
                     "login-audit.php": {
                         "admin_alerts.failed_logins": false,
@@ -637,6 +748,8 @@
                         "admin_alerts.suspicious_logins": true,
                         "behind_cdn": false,
                         "db_connection": null,
+                        "device_cookie.lifetime_days": 400,
+                        "device_cookie.name": "capell_login_device",
                         "events.failed": "Illuminate\\Auth\\Events\\Failed",
                         "events.login": "Illuminate\\Auth\\Events\\Login",
                         "events.logout": "Illuminate\\Auth\\Events\\Logout",
@@ -648,12 +761,20 @@
                         "listeners.other-device-logout": "Capell\\LoginAudit\\Listeners\\OtherDeviceLogoutListener",
                         "notifications.failed-login.enabled": false,
                         "notifications.failed-login.location": false,
-                        "notifications.failed-login.template": "Rappasoft\\LaravelAuthenticationLog\\Notifications\\FailedLogin",
+                        "notifications.failed-login.rate_limit": 5,
+                        "notifications.failed-login.rate_limit_decay": 60,
+                        "notifications.failed-login.template": "Capell\\LoginAudit\\Notifications\\FailedLoginNotification",
                         "notifications.new-device.enabled": true,
                         "notifications.new-device.location": false,
-                        "notifications.new-device.template": "Rappasoft\\LaravelAuthenticationLog\\Notifications\\NewDevice",
+                        "notifications.new-device.new_user_threshold_minutes": 1,
+                        "notifications.new-device.rate_limit": 3,
+                        "notifications.new-device.rate_limit_decay": 60,
+                        "notifications.new-device.template": "Capell\\LoginAudit\\Notifications\\NewDeviceNotification",
                         "notifications.suspicious-activity.enabled": false,
-                        "notifications.suspicious-activity.template": "Rappasoft\\LaravelAuthenticationLog\\Notifications\\SuspiciousActivity",
+                        "notifications.suspicious-activity.rate_limit": 3,
+                        "notifications.suspicious-activity.rate_limit_decay": 60,
+                        "notifications.suspicious-activity.template": "Capell\\LoginAudit\\Notifications\\SuspiciousActivityNotification",
+                        "previous_hash_secrets": "<secret>",
                         "purge": 90,
                         "suspicious.check_unusual_times": false,
                         "suspicious.enabled": true,
@@ -675,7 +796,11 @@
                     "login-audit.admin_alerts.failed_logins",
                     "login-audit.admin_alerts.new_devices",
                     "login-audit.admin_alerts.suspicious_logins",
+                    "login-audit.device_cookie",
+                    "login-audit.device_cookie.lifetime_days",
+                    "login-audit.device_cookie.name",
                     "login-audit.hash_secret",
+                    "login-audit.previous_hash_secrets",
                     "login-audit.suspicious.enabled",
                     "login-audit.suspicious.failed_device_window_hours",
                     "login-audit.suspicious.failed_login_window_minutes",

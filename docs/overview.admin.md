@@ -8,7 +8,7 @@ Run the package and settings migrations, then keep Laravel's scheduler running. 
 
 Keep a queue worker running when login notifications are enabled. The affected user's new-device, failed-login, and suspicious-activity notifications implement queued delivery through the channels defined by that user model. Admin alerts are separate persistent Filament broadcast/database notifications. Configure recipients in the `login_audit_security_alerts` admin notification group; its default recipients are global administrators and the configured super-admin role.
 
-Set a stable `CAPELL_LOGIN_AUDIT_HASH_SECRET` before collecting data. It falls back to `APP_KEY`; changing that secret later changes IP and user-agent fingerprints, so older records will no longer match new activity by hash.
+Set a stable `CAPELL_LOGIN_AUDIT_HASH_SECRET` before collecting data. It falls back to `APP_KEY`. To change the secret, follow [rotating the hash secret](settings-and-ip-resolution.md#rotating-the-hash-secret): list the old value in `CAPELL_LOGIN_AUDIT_PREVIOUS_HASH_SECRETS` so retained records keep matching until retention removes them.
 
 ## Configure collection and alerts
 

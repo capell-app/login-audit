@@ -34,6 +34,7 @@ Login Audit is an **Available** Capell package in the **Capell Security & Compli
 - `packages/login-audit/database/migrations/2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`
 - `packages/login-audit/database/migrations/2026_08_12_000001_repair_legacy_login_audit_schema.php`
 - `packages/login-audit/database/migrations/2026_11_14_000001_allow_actorless_login_audit_rows.php`
+- `packages/login-audit/database/migrations/2026_11_23_000001_add_hash_key_id_to_login_audit_table.php`
 
 ### Settings migrations
 
@@ -82,12 +83,18 @@ Login Audit is an **Available** Capell package in the **Capell Security & Compli
 - `BuildLoginAuditsQueryAction`
 - `DetectSuspiciousLoginAction`
 - `EraseLoginAuditPrivacyDataAction`
+- `InspectLoginAuditHashSecretsAction`
 - `ProcessCreatedLoginAuditAction`
+- `RecordFailedLoginAction`
 - `RecordLoginAuditPurgeAction`
+- `RecordSuccessfulLoginAction`
 - `RecordUnknownAccountLoginAttemptAction`
 - `ResolveLoginAuditIpAddressAction`
+- `ResolveLoginAuditLocationAction`
+- `ResolveLoginDeviceAction`
 - `ResolveUnusualLoginPolicyAction`
 - `SendLoginAuditAdminAlertAction`
+- `SendLoginAuditUserNotificationAction`
 - `ShouldTrackAdminActivityAction`
 - `ShouldTrackUserIpAddressesAction`
 - `SummariseLoginAuditUserAgentAction`
@@ -96,9 +103,15 @@ Login Audit is an **Available** Capell package in the **Capell Security & Compli
 ### Data objects
 
 - `LoginAuditEventData`
+- `LoginAuditHashSecretStatusData`
 - `LoginAuditRecordIdentityData`
+- `LoginDeviceData`
 - `ProcessedLoginAuditData`
 - `UnusualLoginPolicyData`
+
+### Command signatures
+
+- `login-audit:hash-secrets`
 
 ### Manifest action API
 
@@ -106,6 +119,7 @@ Login Audit is an **Available** Capell package in the **Capell Security & Compli
 - `buildLoginAuditsCsv: Capell\LoginAudit\Actions\BuildLoginAuditsCsvAction`
 - `buildLoginAuditsQuery: Capell\LoginAudit\Actions\BuildLoginAuditsQueryAction`
 - `detectSuspiciousLogin: Capell\LoginAudit\Actions\DetectSuspiciousLoginAction`
+- `inspectLoginAuditHashSecrets: Capell\LoginAudit\Actions\InspectLoginAuditHashSecretsAction`
 - `recordLoginAuditPurge: Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction`
 - `resolveLoginAuditIpAddress: Capell\LoginAudit\Actions\ResolveLoginAuditIpAddressAction`
 - `sendLoginAuditAdminAlert: Capell\LoginAudit\Actions\SendLoginAuditAdminAlertAction`
@@ -117,9 +131,14 @@ Login Audit is an **Available** Capell package in the **Capell Security & Compli
 
 - `authentication-log:purge (daily; package registered)`
 
+### Console command classes
+
+- `LoginAuditHashSecretsCommand`
+
 ### Manifest contributions
 
 - `admin-resource: Capell\LoginAudit\Manifest\LoginAuditAdminResourcesContribution`
+- `console-command: Capell\LoginAudit\Manifest\LoginAuditConsoleCommandsContribution`
 - `dashboard-widget: Capell\LoginAudit\Manifest\LoginAuditDashboardFilamentWidgetContribution`
 - `health-check: Capell\LoginAudit\Manifest\LoginAuditHealthContribution`
 - `model: Capell\LoginAudit\Manifest\LoginAuditModelsContribution`
@@ -136,7 +155,7 @@ Login Audit is an **Available** Capell package in the **Capell Security & Compli
 
 - Required tables: `login_audit`.
 - Models: `LoginAudit`.
-- Migration files: `2026_05_10_190857_01_create_login_audit_table.php`, `2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`, `2026_08_12_000001_repair_legacy_login_audit_schema.php`, `2026_11_14_000001_allow_actorless_login_audit_rows.php`.
+- Migration files: `2026_05_10_190857_01_create_login_audit_table.php`, `2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table.php`, `2026_07_10_000001_drop_plaintext_ip_from_login_audit_table.php`, `2026_08_12_000001_repair_legacy_login_audit_schema.php`, `2026_11_14_000001_allow_actorless_login_audit_rows.php`, `2026_11_23_000001_add_hash_key_id_to_login_audit_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: retention is scheduled through `authentication-log:purge` (daily; registered by the package provider).
 

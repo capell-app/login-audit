@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\RateLimiter;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
-use Rappasoft\LaravelAuthenticationLog\Helpers\DeviceFingerprint;
 
 /**
  * Records a failed attempt that matched no account as an actorless row.
@@ -51,6 +50,8 @@ final class RecordUnknownAccountLoginAttemptAction
             return null;
         }
 
+        $device = ResolveLoginDeviceAction::run($request);
+
         $loginAudit = new LoginAudit;
         $loginAudit->forceFill([
             'authenticatable_type' => null,
@@ -58,8 +59,8 @@ final class RecordUnknownAccountLoginAttemptAction
             'identifier_hash' => $identifierHash,
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
-            'device_id' => DeviceFingerprint::generate($request),
-            'device_name' => DeviceFingerprint::generateDeviceName($request),
+            'device_id' => $device->id,
+            'device_name' => $device->name,
             'login_at' => now(),
             'login_successful' => false,
         ])->save();

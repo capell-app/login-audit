@@ -30,13 +30,17 @@ final class UpdateLastSeenForActorAction
         $trackedAt = $now ?? CarbonImmutable::now();
         $ipAddress = ResolveLoginAuditIpAddressAction::run($request);
         $ipAddress = is_string($ipAddress) ? $ipAddress : null;
+
         $requestUserAgent = $request->userAgent();
         $userAgent = is_string($requestUserAgent) ? $requestUserAgent : '';
-        $ipAddressHash = LoginAudit::ipAddressHash($ipAddress);
-        $userAgentHash = LoginAudit::userAgentHash($userAgent);
+        // The current secret's hash comes first; previous secrets keep pre-rotation rows matching.
+        $ipAddressHashes = LoginAudit::ipAddressHashes($ipAddress);
+        $userAgentHashes = LoginAudit::userAgentHashes($userAgent);
+        $ipAddressHash = $ipAddressHashes[0] ?? null;
+        $userAgentHash = $userAgentHashes[0] ?? null;
 
-        $audit = $this->cachedAudit($actor, $request, $trackedAt, $ipAddress, $userAgent, $ipAddressHash, $userAgentHash)
-            ?? $this->latestMatchingAudit($actor, $trackedAt, $ipAddress, $userAgent, $ipAddressHash, $userAgentHash);
+        $audit = $this->cachedAudit($actor, $request, $trackedAt, $ipAddress, $userAgent, $ipAddressHashes, $userAgentHashes)
+            ?? $this->latestMatchingAudit($actor, $trackedAt, $ipAddress, $userAgent, $ipAddressHashes, $userAgentHashes);
 
         if (! $audit instanceof LoginAudit) {
             return null;
@@ -55,13 +59,17 @@ final class UpdateLastSeenForActorAction
         return $audit;
     }
 
+    /**
+     * @param  list<string>  $ipAddressHashes
+     * @param  list<string>  $userAgentHashes
+     */
     private function latestMatchingAudit(
         Model $actor,
         CarbonImmutable $trackedAt,
         ?string $ipAddress,
         string $userAgent,
-        ?string $ipAddressHash,
-        ?string $userAgentHash,
+        array $ipAddressHashes,
+        array $userAgentHashes,
     ): ?LoginAudit {
         /** @var LoginAudit|null $audit */
         $audit = LoginAudit::query()
@@ -70,8 +78,8 @@ final class UpdateLastSeenForActorAction
             ->where('login_successful', true)
             ->whereNull('logout_at')
             ->when($this->hasActivityLookupHashes(), fn (Builder $query): Builder => $query
-                ->where('ip_address_hash', $ipAddressHash)
-                ->where('user_agent_hash', $userAgentHash), fn (Builder $query): Builder => $query
+                ->whereKeyedHash('ip_address_hash', $ipAddressHashes)
+                ->whereKeyedHash('user_agent_hash', $userAgentHashes), fn (Builder $query): Builder => $query
                 ->when(
                     $ipAddress === null,
                     fn (Builder $query): Builder => $query->whereNull('ip_address'),
@@ -86,20 +94,24 @@ final class UpdateLastSeenForActorAction
         return $audit;
     }
 
+    /**
+     * @param  list<string>  $ipAddressHashes
+     * @param  list<string>  $userAgentHashes
+     */
     private function cachedAudit(
         Model $actor,
         Request $request,
         CarbonImmutable $trackedAt,
         ?string $ipAddress,
         string $userAgent,
-        ?string $ipAddressHash,
-        ?string $userAgentHash,
+        array $ipAddressHashes,
+        array $userAgentHashes,
     ): ?LoginAudit {
         if (! $request->hasSession(skipIfUninitialized: true)) {
             return null;
         }
 
-        $cacheKey = $this->sessionCacheKey($actor, $ipAddressHash, $userAgentHash);
+        $cacheKey = $this->sessionCacheKey($actor, $ipAddressHashes[0] ?? null, $userAgentHashes[0] ?? null);
         $cachedAuditId = $request->session()->get($cacheKey);
 
         if (! is_int($cachedAuditId) && (! is_string($cachedAuditId) || ! ctype_digit($cachedAuditId))) {
@@ -109,7 +121,7 @@ final class UpdateLastSeenForActorAction
         /** @var LoginAudit|null $audit */
         $audit = LoginAudit::query()->whereKey((int) $cachedAuditId)->first();
 
-        if (! $audit instanceof LoginAudit || ! $this->matchesAudit($audit, $actor, $trackedAt, $ipAddress, $userAgent, $ipAddressHash, $userAgentHash)) {
+        if (! $audit instanceof LoginAudit || ! $this->matchesAudit($audit, $actor, $trackedAt, $ipAddress, $userAgent, $ipAddressHashes, $userAgentHashes)) {
             $request->session()->forget($cacheKey);
 
             return null;
@@ -135,14 +147,18 @@ final class UpdateLastSeenForActorAction
         );
     }
 
+    /**
+     * @param  list<string>  $ipAddressHashes
+     * @param  list<string>  $userAgentHashes
+     */
     private function matchesAudit(
         LoginAudit $audit,
         Model $actor,
         CarbonImmutable $trackedAt,
         ?string $ipAddress,
         string $userAgent,
-        ?string $ipAddressHash,
-        ?string $userAgentHash,
+        array $ipAddressHashes,
+        array $userAgentHashes,
     ): bool {
         $actorKey = $actor->getKey();
         if (
@@ -158,12 +174,22 @@ final class UpdateLastSeenForActorAction
         }
 
         if ($this->hasActivityLookupHashes()) {
-            return $audit->ip_address_hash === $ipAddressHash
-                && $audit->user_agent_hash === $userAgentHash;
+            return $this->matchesKeyedHash($audit->ip_address_hash, $ipAddressHashes)
+                && $this->matchesKeyedHash($audit->user_agent_hash, $userAgentHashes);
         }
 
         return $audit->ip_address === $ipAddress
             && $audit->user_agent === $userAgent;
+    }
+
+    /**
+     * A row written under a previous hash secret still matches after rotation.
+     *
+     * @param  list<string>  $candidates
+     */
+    private function matchesKeyedHash(?string $storedHash, array $candidates): bool
+    {
+        return $candidates === [] ? $storedHash === null : in_array($storedHash, $candidates, true);
     }
 
     private function sessionCacheKey(Model $actor, ?string $ipAddressHash, ?string $userAgentHash): string

@@ -8,13 +8,15 @@ use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\Core\Enums\Diagnostics\DoctorCheckSeverity;
 use Capell\Core\Support\TableName;
+use Capell\LoginAudit\Actions\InspectLoginAuditHashSecretsAction;
 use Capell\LoginAudit\Http\Middleware\UserActivityMiddleware;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Override;
-use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
+use UnexpectedValueException;
 
 final class LoginAuditHealthCheck implements ChecksExtensionHealth
 {
@@ -50,13 +52,14 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
             $check->captureConfigurationCheck(),
             $check->userModelCaptureCheck(),
             $check->activityMiddlewareAliasCheck(),
+            $check->hashSecretRotationCheck(),
         ]);
     }
 
     public static function passed(): bool
     {
         return self::runDiagnostics()
-            ->every(static fn (DoctorCheckResultData $result): bool => $result->passed);
+            ->every(static fn (DoctorCheckResultData $result): bool => ! $result->isCriticalFailure());
     }
 
     /**
@@ -98,6 +101,50 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
                 ? null
                 : 'Restore the listeners map in config/login-audit.php so login events are recorded.',
             id: 'legacy.login.audit.event.listeners',
+        );
+    }
+
+    /**
+     * Reports previous hash secrets: still needed while retained rows depend on them,
+     * and a warning to remove them once none does. Never fails the install.
+     */
+    public function hashSecretRotationCheck(): DoctorCheckResultData
+    {
+        try {
+            $status = InspectLoginAuditHashSecretsAction::run();
+        } catch (UnexpectedValueException) {
+            return new DoctorCheckResultData(
+                label: (string) __('capell-login-audit::package.health.hash_secret_rotation.label'),
+                passed: false,
+                message: (string) __('capell-login-audit::package.health.hash_secret_rotation.missing_secret'),
+                remediation: (string) __('capell-login-audit::package.health.hash_secret_rotation.missing_secret_remediation'),
+                id: 'login.audit.hash.secret.rotation',
+            );
+        }
+
+        $key = match (true) {
+            ! $status->hasPreviousSecrets() => 'none',
+            $status->previousSecretsCanBeRemoved() => 'removable',
+            default => 'in_use',
+        };
+
+        return new DoctorCheckResultData(
+            label: (string) __('capell-login-audit::package.health.hash_secret_rotation.label'),
+            passed: $key !== 'removable',
+            message: (string) __('capell-login-audit::package.health.hash_secret_rotation.' . $key, [
+                'count' => $status->previousSecretCount,
+                'rows' => $status->dependentRows(),
+                'date' => $status->expectedRemovableAt()?->toDateString() ?? '-',
+            ]),
+            remediation: $key === 'none' ? null : (string) __('capell-login-audit::package.health.hash_secret_rotation.remediation'),
+            id: 'login.audit.hash.secret.rotation',
+            severity: DoctorCheckSeverity::Warning,
+            evidence: [
+                'previous_secret_count' => $status->previousSecretCount,
+                'dependent_rows' => $status->dependentRows(),
+                'uses_app_key_fallback' => $status->usesAppKeyFallback,
+                'warning_count' => $key === 'in_use' ? 1 : 0,
+            ],
         );
     }
 
@@ -146,8 +193,9 @@ final class LoginAuditHealthCheck implements ChecksExtensionHealth
     public function userModelCaptureCheck(): DoctorCheckResultData
     {
         $model = config('auth.providers.users.model');
-        $ready = is_string($model) && class_exists($model)
-            && in_array(AuthenticationLoggable::class, class_uses_recursive($model), true);
+        // Every Eloquent user that signs in is audited; the upstream trait is
+        // no longer needed, so only a non-Eloquent user provider is a gap.
+        $ready = is_string($model) && is_a($model, Model::class, true);
 
         return new DoctorCheckResultData(
             label: (string) __('capell-login-audit::package.health.user_model.label'),

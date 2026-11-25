@@ -6,13 +6,13 @@ use Capell\LoginAudit\Listeners\FailedLoginListener;
 use Capell\LoginAudit\Listeners\LoginListener;
 use Capell\LoginAudit\Listeners\LogoutListener;
 use Capell\LoginAudit\Listeners\OtherDeviceLogoutListener;
+use Capell\LoginAudit\Notifications\FailedLoginNotification;
+use Capell\LoginAudit\Notifications\NewDeviceNotification;
+use Capell\LoginAudit\Notifications\SuspiciousActivityNotification;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\OtherDeviceLogout;
-use Rappasoft\LaravelAuthenticationLog\Notifications\FailedLogin;
-use Rappasoft\LaravelAuthenticationLog\Notifications\NewDevice;
-use Rappasoft\LaravelAuthenticationLog\Notifications\SuspiciousActivity;
 
 return [
     // The database table name
@@ -24,6 +24,15 @@ return [
 
     // Keyed hashing prevents retained IP fingerprints from being reversed with a small lookup table.
     'hash_secret' => env('CAPELL_LOGIN_AUDIT_HASH_SECRET', env('APP_KEY')),
+
+    // Secrets the hash secret has been rotated away from, comma-separated. New rows always use
+    // hash_secret; lookups, privacy export and erasure also match rows written under these.
+    // Remove a value once `php artisan login-audit:hash-secrets` reports no row still depends on it.
+    // While hash_secret falls back to APP_KEY, Laravel's APP_PREVIOUS_KEYS are accepted as well.
+    'previous_hash_secrets' => array_values(array_filter(array_map(
+        trim(...),
+        explode(',', (string) env('CAPELL_LOGIN_AUDIT_PREVIOUS_HASH_SECRETS', '')),
+    ))),
 
     // The events the package listens for to log
     'events' => [
@@ -48,8 +57,16 @@ return [
             // Use torann/geoip to attempt to get a location
             'location' => false,
 
-            // The Notification class to send
-            'template' => NewDevice::class,
+            // The Notification class to send. A replacement should extend this
+            // class, so it still reaches a user model without the upstream trait.
+            'template' => NewDeviceNotification::class,
+
+            // At most this many per account in each decay window (minutes)
+            'rate_limit' => 3,
+            'rate_limit_decay' => 60,
+
+            // An account younger than this many minutes is signing in from its first device
+            'new_user_threshold_minutes' => 1,
         ],
         'failed-login' => [
             // Send the FailedLogin notification
@@ -59,15 +76,30 @@ return [
             'location' => false,
 
             // The Notification class to send
-            'template' => FailedLogin::class,
+            'template' => FailedLoginNotification::class,
+
+            'rate_limit' => 5,
+            'rate_limit_decay' => 60,
         ],
         'suspicious-activity' => [
             // Send the SuspiciousActivity notification
             'enabled' => false,
 
             // The Notification class to send
-            'template' => SuspiciousActivity::class,
+            'template' => SuspiciousActivityNotification::class,
+
+            'rate_limit' => 3,
+            'rate_limit_decay' => 60,
         ],
+    ],
+
+    // A browser that keeps a session is recognised by a random token in this
+    // cookie, so a second computer on the same network is still a new device.
+    // Only a hash of the token is stored. The cookie is strictly necessary for
+    // account security and holds nothing else.
+    'device_cookie' => [
+        'name' => 'capell_login_device',
+        'lifetime_days' => 400,
     ],
 
     'admin_alerts' => [

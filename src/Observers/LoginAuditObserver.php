@@ -7,6 +7,7 @@ namespace Capell\LoginAudit\Observers;
 use Capell\LoginAudit\Actions\ShouldTrackUserIpAddressesAction;
 use Capell\LoginAudit\Actions\SummariseLoginAuditUserAgentAction;
 use Capell\LoginAudit\Models\LoginAudit;
+use Capell\LoginAudit\Support\Hashing\LoginAuditHashSecrets;
 use Illuminate\Support\Facades\Schema;
 use Rappasoft\LaravelAuthenticationLog\Models\AuthenticationLog;
 
@@ -14,6 +15,9 @@ class LoginAuditObserver
 {
     /** @var array<string, bool> */
     private static array $hasActivityLookupHashes = [];
+
+    /** @var array<string, bool> */
+    private static array $hasHashKeyIdColumn = [];
 
     public function saving(AuthenticationLog $authenticationLog): void
     {
@@ -41,6 +45,8 @@ class LoginAuditObserver
     public function creating(AuthenticationLog $authenticationLog): void
     {
         $authenticationLog->last_seen_at = $authenticationLog->login_at;
+
+        $this->recordHashKeyId($authenticationLog);
     }
 
     public function updating(AuthenticationLog $authenticationLog): void
@@ -71,6 +77,37 @@ class LoginAuditObserver
         if ($authenticationLog->isDirty('user_agent')) {
             $authenticationLog->setAttribute('user_agent_hash', LoginAudit::userAgentHash($authenticationLog->getAttribute('user_agent')));
         }
+    }
+
+    /**
+     * New rows record which hash secret keyed them, so `login-audit:hash-secrets` can tell when a
+     * previous secret no longer protects any retained row. Existing rows keep the secret that wrote them.
+     */
+    private function recordHashKeyId(AuthenticationLog $authenticationLog): void
+    {
+        if (! $this->hasHashKeyIdColumn()) {
+            return;
+        }
+
+        $hasKeyedHash = array_any(
+            ['ip_address_hash', 'user_agent_hash', 'identifier_hash'],
+            static fn (string $column): bool => is_string($authenticationLog->getAttribute($column)),
+        );
+
+        $authenticationLog->setAttribute('hash_key_id', $hasKeyedHash ? LoginAuditHashSecrets::currentKeyId() : null);
+    }
+
+    private function hasHashKeyIdColumn(): bool
+    {
+        $model = new LoginAudit;
+        $connection = $model->getConnection();
+        $cacheKey = $connection->getName() . ':' . $connection->getDatabaseName();
+
+        if (array_key_exists($cacheKey, self::$hasHashKeyIdColumn)) {
+            return self::$hasHashKeyIdColumn[$cacheKey];
+        }
+
+        return self::$hasHashKeyIdColumn[$cacheKey] = Schema::hasColumn($model->getTable(), 'hash_key_id');
     }
 
     private function hasActivityLookupHashes(): bool

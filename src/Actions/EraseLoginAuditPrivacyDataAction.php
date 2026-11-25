@@ -24,13 +24,14 @@ final class EraseLoginAuditPrivacyDataAction
             ->where('authenticatable_id', $subject->getKey())
             ->delete());
 
-        // Attempts on an unknown account carry only a keyed hash of the identifier.
-        $identifierHash = LoginAudit::identifierHash($subject->getAttribute('email'));
+        // Attempts on an unknown account carry only a keyed hash of the identifier,
+        // which may have been written under the current or a previous hash secret.
+        $identifierHashes = LoginAudit::identifierHashes($subject->getAttribute('email'));
 
-        if ($identifierHash !== null) {
+        if ($identifierHashes !== []) {
             $deleted += $this->count(LoginAudit::query()
                 ->whereNull('authenticatable_id')
-                ->where('identifier_hash', $identifierHash)
+                ->whereIn('identifier_hash', $identifierHashes)
                 ->delete());
         }
 

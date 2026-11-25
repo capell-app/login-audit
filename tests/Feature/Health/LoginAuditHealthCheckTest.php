@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\LoginAudit\Health\LoginAuditHealthCheck;
-use Illuminate\Foundation\Auth\User;
+use Capell\LoginAudit\Tests\Fixtures\Autoload\LoginAuditPlainUser;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Schema;
 
@@ -15,7 +15,7 @@ it('reports a compatible capell api version', function (): void {
 it('runs real diagnostics returning check results', function (): void {
     $results = LoginAuditHealthCheck::runDiagnostics();
 
-    expect($results)->toHaveCount(5)
+    expect($results)->toHaveCount(6)
         ->and($results->every(static fn (mixed $result): bool => $result instanceof DoctorCheckResultData))->toBeTrue();
 });
 
@@ -76,17 +76,17 @@ it('fails the middleware alias check when the frontend activity alias is missing
 });
 
 it('warns when the configured user model cannot record authentication events', function (): void {
-    config()->set('auth.providers.users.model', User::class);
+    config()->set('auth.providers.users.model', stdClass::class);
 
     $result = LoginAuditHealthCheck::runDiagnostics()->firstWhere('id', 'login.audit.user.model');
 
     expect($result?->passed)->toBeFalse()
         ->and($result?->isWarning())->toBeTrue()
-        ->and($result?->remediation)->toContain('AuthenticationLoggable');
+        ->and($result?->remediation)->toContain('auth.providers.users.model');
 });
 
-it('accepts a user model that includes authentication logging', function (): void {
-    config()->set('auth.providers.users.model', Capell\Tests\Fixtures\Models\User::class);
+it('accepts an Eloquent user model that does not carry the upstream trait', function (): void {
+    config()->set('auth.providers.users.model', LoginAuditPlainUser::class);
 
     $result = LoginAuditHealthCheck::runDiagnostics()->firstWhere('id', 'login.audit.user.model');
 

@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Capell\LoginAudit\Listeners;
 
 use Capell\Core\Actions\Extensions\RunUnderPackageAdmissionAction;
+use Capell\LoginAudit\Actions\ResolveLoginDeviceAction;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Providers\LoginAuditServiceProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Rappasoft\LaravelAuthenticationLog\Helpers\DeviceFingerprint;
+use Override;
 use Rappasoft\LaravelAuthenticationLog\Listeners\OtherDeviceLogoutListener as BaseOtherDeviceLogoutListener;
-use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
 
 /**
  * Hash-aware replacement for the vendor OtherDeviceLogoutListener.
@@ -25,29 +25,30 @@ use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
  */
 class OtherDeviceLogoutListener extends BaseOtherDeviceLogoutListener
 {
+    #[Override]
     public function handle(OtherDeviceLogout $event): void
     {
         RunUnderPackageAdmissionAction::run(LoginAuditServiceProvider::$packageName, function () use ($event): void {
+            if (! LoginAudit::tableIsAvailable()) {
+                return;
+            }
+
             $user = $event->user;
 
             if (! $user instanceof Model) {
                 return;
             }
 
-            if (! in_array(AuthenticationLoggable::class, class_uses_recursive($user::class), true)) {
-                return;
-            }
-
             $ip = $this->resolveIpAddress();
             $userAgent = $this->request->userAgent();
-            $deviceId = DeviceFingerprint::generate($this->request);
+            $deviceId = ResolveLoginDeviceAction::run($this->request)->id;
 
             $authenticationLog = $this->authenticationsFor($user)->fromDevice($deviceId)->first();
 
             if (! $authenticationLog instanceof LoginAudit) {
                 $authenticationLog = $this->authenticationsFor($user)
-                    ->where('ip_address_hash', LoginAudit::ipAddressHash($ip))
-                    ->where('user_agent_hash', LoginAudit::userAgentHash($userAgent))
+                    ->whereKeyedHash('ip_address_hash', LoginAudit::ipAddressHashes($ip))
+                    ->whereKeyedHash('user_agent_hash', LoginAudit::userAgentHashes($userAgent))
                     ->first();
             }
 

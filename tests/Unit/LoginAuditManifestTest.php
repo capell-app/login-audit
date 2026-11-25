@@ -9,10 +9,12 @@ use Capell\Core\Contracts\Extensions\RegistersExtensionPermission;
 use Capell\Core\Contracts\Extensions\RegistersExtensionSetting;
 use Capell\Core\Contracts\Extensions\RunsScheduledExtensionJob;
 use Capell\LoginAudit\Actions\BuildLoginAuditsQueryAction;
+use Capell\LoginAudit\Console\Commands\LoginAuditHashSecretsCommand;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Filament\Widgets\LoginAuditsFilamentWidget;
 use Capell\LoginAudit\Health\LoginAuditHealthCheck;
 use Capell\LoginAudit\Manifest\LoginAuditAdminResourcesContribution;
+use Capell\LoginAudit\Manifest\LoginAuditConsoleCommandsContribution;
 use Capell\LoginAudit\Manifest\LoginAuditDashboardFilamentWidgetContribution;
 use Capell\LoginAudit\Manifest\LoginAuditHealthContribution;
 use Capell\LoginAudit\Manifest\LoginAuditModelsContribution;
@@ -22,6 +24,7 @@ use Capell\LoginAudit\Manifest\LoginAuditSettingsContribution;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Composer\Semver\Semver;
+use Illuminate\Support\Facades\Artisan;
 
 /**
  * @return array<string, mixed>
@@ -110,7 +113,20 @@ it('declares the login audit extension surfaces in the manifest', function (): v
             'class' => LoginAuditHealthContribution::class,
             'checkClass' => LoginAuditHealthCheck::class,
         ],
+        [
+            'type' => 'console-command',
+            'class' => LoginAuditConsoleCommandsContribution::class,
+            'commands' => ['login-audit:hash-secrets'],
+            'commandClasses' => [LoginAuditHashSecretsCommand::class],
+        ],
     );
+});
+
+it('registers every console command the manifest declares', function (): void {
+    $manifest = login_audit_manifest();
+
+    expect(data_get($manifest, 'commands.hashSecrets'))->toBe('login-audit:hash-secrets')
+        ->and(array_keys(Artisan::all()))->toContain('login-audit:hash-secrets');
 });
 
 it('keeps login audit manifest contribution classes on core extension contracts', function (): void {
@@ -120,7 +136,8 @@ it('keeps login audit manifest contribution classes on core extension contracts'
         ->and(class_implements(LoginAuditPermissionsContribution::class))->toContain(RegistersExtensionPermission::class)
         ->and(class_implements(LoginAuditPurgeScheduleContribution::class))->toContain(RunsScheduledExtensionJob::class)
         ->and(class_implements(LoginAuditHealthContribution::class))->toContain(ChecksExtensionHealth::class)
-        ->and(LoginAuditHealthContribution::compatibleCapellApiVersion())->toBe('^1.0');
+        ->and(LoginAuditHealthContribution::compatibleCapellApiVersion())->toBe('^1.0')
+        ->and(LoginAuditConsoleCommandsContribution::compatibleCapellApiVersion())->toBe('^1.0');
 });
 
 it('accepts stable authentication-log releases without accepting the development branch', function (): void {

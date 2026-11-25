@@ -44,6 +44,8 @@ final class ProcessCreatedLoginAuditAction
             SendLoginAuditAdminAlertAction::run($loginAudit, $alertType);
         }
 
+        SendLoginAuditUserNotificationAction::run($loginAudit, $isNewDevice, $becameSuspicious);
+
         return new ProcessedLoginAuditData($loginAudit, $alertType);
     }
 

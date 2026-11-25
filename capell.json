@@ -71,6 +71,14 @@
             "type": "health-check",
             "class": "Capell\\LoginAudit\\Manifest\\LoginAuditHealthContribution",
             "checkClass": "Capell\\LoginAudit\\Health\\LoginAuditHealthCheck"
+        },
+        {
+            "type": "console-command",
+            "class": "Capell\\LoginAudit\\Manifest\\LoginAuditConsoleCommandsContribution",
+            "commands": ["login-audit:hash-secrets"],
+            "commandClasses": [
+                "Capell\\LoginAudit\\Console\\Commands\\LoginAuditHashSecretsCommand"
+            ]
         }
     ],
     "database": {
@@ -82,13 +90,15 @@
         "install": null,
         "setup": null,
         "demo": null,
-        "doctor": null
+        "doctor": null,
+        "hashSecrets": "login-audit:hash-secrets"
     },
     "actions": {
         "applyLoginAuditSettings": "Capell\\LoginAudit\\Actions\\ApplyLoginAuditSettingsAction",
         "buildLoginAuditsCsv": "Capell\\LoginAudit\\Actions\\BuildLoginAuditsCsvAction",
         "buildLoginAuditsQuery": "Capell\\LoginAudit\\Actions\\BuildLoginAuditsQueryAction",
         "detectSuspiciousLogin": "Capell\\LoginAudit\\Actions\\DetectSuspiciousLoginAction",
+        "inspectLoginAuditHashSecrets": "Capell\\LoginAudit\\Actions\\InspectLoginAuditHashSecretsAction",
         "recordLoginAuditPurge": "Capell\\LoginAudit\\Actions\\RecordLoginAuditPurgeAction",
         "resolveLoginAuditIpAddress": "Capell\\LoginAudit\\Actions\\ResolveLoginAuditIpAddressAction",
         "sendLoginAuditAdminAlert": "Capell\\LoginAudit\\Actions\\SendLoginAuditAdminAlertAction",
@@ -113,6 +123,7 @@
         "sensitiveData": {
             "encryptedFields": [],
             "hashedTokenFields": [
+                "login_audit.hash_key_id",
                 "login_audit.identifier_hash",
                 "login_audit.ip_address_hash",
                 "login_audit.user_agent_hash"

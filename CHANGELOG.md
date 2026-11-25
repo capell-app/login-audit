@@ -4,6 +4,11 @@ All notable changes to `capell-app/login-audit` will be documented in this file.
 
 ## Unreleased
 
+- Fixed new-device emails never being sent for a second computer on the same network. A browser that keeps a session is now recognised by a random token in its own `capell_login_device` cookie (HttpOnly, SameSite=Lax, Secure on HTTPS, 400 days; only a hash of the token is stored), instead of a fingerprint of the user agent, address and Accept headers that every identical browser on one network shares. Requests without a session keep the fingerprint. Existing rows stay valid; each browser is reported as a new device once, the first time it signs in after upgrading.
+- Login Audit now records every Eloquent user that signs in. The host User model no longer needs `Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable` or a direct requirement on `rappasoft/laravel-authentication-log`; the `authentications` relation is supplied to the configured user model when it does not declare one.
+- Fixed sign-in failing with a missing audit table when the package was present but not installed: the upstream listeners are replaced by the package's own wherever they were registered, and those do nothing until the package is installed.
+- New-device, failed-login and suspicious-activity emails are now decided in one place, after the audit row is committed, and read `login-audit.notifications.*` (including `rate_limit`, `rate_limit_decay` and `new_user_threshold_minutes`). The default templates are the package's own notification classes; a replacement template should extend them.
+- Added a supported hash secret rotation: `CAPELL_LOGIN_AUDIT_PREVIOUS_HASH_SECRETS` keeps rows written under a rotated secret matching for logout, last-seen activity, privacy export and erasure, while new rows always use the current secret. While the secret falls back to `APP_KEY`, Laravel's `APP_PREVIOUS_KEYS` are accepted too. New rows record a non-reversible `hash_key_id`, and `php artisan login-audit:hash-secrets` and a Diagnostics check report when a previous secret can be removed.
 - Recorded failed attempts on unknown accounts as actorless rows holding a keyed hash of the identifier, with retention, privacy export and erasure covered.
 - Added a security weakness check with package-owned posture evidence.
 
@@ -23,18 +28,11 @@ All notable changes to `capell-app/login-audit` will be documented in this file.
 
 - Prepared package metadata and documentation for ongoing Capell 0.0.x package work.
 
-### Upgrade existing User models
+### Upgrade: the User model needs no Login Audit code
 
-Add `Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable` to the User model configured in `auth.providers.users.model`. Existing applications need this change even after upgrading the package. Diagnostics reports a warning until the trait is present.
+Login Audit records every Eloquent user that signs in. Remove `Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable` from the User model and any direct `rappasoft/laravel-authentication-log` requirement from the application if they were added only for Login Audit; keeping them is harmless. A custom notification template should extend the package's `NewDeviceNotification`, `FailedLoginNotification` or `SuspiciousActivityNotification`.
 
-```php
-use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
-
-class User extends Authenticatable
-{
-    use AuthenticationLoggable;
-}
-```
+Browsers are recognised by the `capell_login_device` cookie, so each browser is reported as a new device once after this upgrade. Add the cookie to the site's cookie notice as strictly necessary for account security.
 
 Verify a successful sign-in and an incorrect password for an existing account in Access Logs. Attempts for unknown identifiers are stored without a user and with only a keyed hash of the identifier, never the address that was typed. They follow the same retention and are included in a data subject's export and erasure when the subject's email matches. The default retention is 90 days in both configuration and settings; existing saved settings keep their configured retention.
 

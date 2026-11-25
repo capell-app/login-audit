@@ -24,19 +24,19 @@ final class BuildLoginAuditPrivacyExportAction
      */
     public function handle(Model $subject): array
     {
-        $identifierHash = LoginAudit::identifierHash($subject->getAttribute('email'));
+        $identifierHashes = LoginAudit::identifierHashes($subject->getAttribute('email'));
 
         $loginAudits = LoginAudit::query()
-            ->where(function (Builder $query) use ($subject, $identifierHash): void {
+            ->where(function (Builder $query) use ($subject, $identifierHashes): void {
                 $query->where(function (Builder $actor) use ($subject): void {
                     $actor->where('authenticatable_type', $subject->getMorphClass())
                         ->where('authenticatable_id', $subject->getKey());
                 });
 
-                // Unknown-account attempts that used this subject's identifier.
-                if ($identifierHash !== null) {
-                    $query->orWhere(function (Builder $actorless) use ($identifierHash): void {
-                        $actorless->whereNull('authenticatable_id')->where('identifier_hash', $identifierHash);
+                // Unknown-account attempts that used this subject's identifier, under the current or a previous hash secret.
+                if ($identifierHashes !== []) {
+                    $query->orWhere(function (Builder $actorless) use ($identifierHashes): void {
+                        $actorless->whereNull('authenticatable_id')->whereIn('identifier_hash', $identifierHashes);
                     });
                 }
             })
@@ -46,6 +46,7 @@ final class BuildLoginAuditPrivacyExportAction
                 'id',
                 'authenticatable_type',
                 'authenticatable_id',
+                'hash_key_id',
                 'identifier_hash',
                 'ip_address_hash',
                 'user_agent_hash',

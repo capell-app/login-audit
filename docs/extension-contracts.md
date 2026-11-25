@@ -38,6 +38,19 @@ $inputs = []; // Supply the arguments required by the action handle() method.
 resolve(\Capell\LoginAudit\Actions\DetectSuspiciousLoginAction::class)->handle(...$inputs);
 ```
 
+<!-- example: action inspectLoginAuditHashSecrets -->
+
+```php
+<?php
+declare(strict_types=1);
+// Reports counts and dates only; it never returns a secret.
+$status = \Capell\LoginAudit\Actions\InspectLoginAuditHashSecretsAction::run();
+if ($status->previousSecretsCanBeRemoved()) {
+    // Remove CAPELL_LOGIN_AUDIT_PREVIOUS_HASH_SECRETS and rebuild the config cache.
+}
+$removableAt = $status->expectedRemovableAt();
+```
+
 <!-- example: action recordLoginAuditPurge -->
 
 ```php

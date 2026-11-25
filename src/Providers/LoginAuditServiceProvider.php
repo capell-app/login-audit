@@ -17,8 +17,13 @@ use Capell\Core\Support\TableName;
 use Capell\LoginAudit\Actions\ApplyLoginAuditSettingsAction;
 use Capell\LoginAudit\Actions\RecordLoginAuditPurgeAction;
 use Capell\LoginAudit\Actions\SendLoginAuditAdminAlertAction;
+use Capell\LoginAudit\Console\Commands\LoginAuditHashSecretsCommand;
 use Capell\LoginAudit\Filament\Settings\LoginAuditSettingsSchema;
 use Capell\LoginAudit\Http\Middleware\UserActivityMiddleware;
+use Capell\LoginAudit\Listeners\FailedLoginListener;
+use Capell\LoginAudit\Listeners\LoginListener;
+use Capell\LoginAudit\Listeners\LogoutListener;
+use Capell\LoginAudit\Listeners\OtherDeviceLogoutListener;
 use Capell\LoginAudit\Listeners\UnknownAccountFailedLoginListener;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Observers\LoginAuditObserver;
@@ -33,11 +38,16 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Override;
+use Rappasoft\LaravelAuthenticationLog\Listeners\FailedLoginListener as VendorFailedLoginListener;
+use Rappasoft\LaravelAuthenticationLog\Listeners\LoginListener as VendorLoginListener;
+use Rappasoft\LaravelAuthenticationLog\Listeners\LogoutListener as VendorLogoutListener;
+use Rappasoft\LaravelAuthenticationLog\Listeners\OtherDeviceLogoutListener as VendorOtherDeviceLogoutListener;
 use Rappasoft\LaravelAuthenticationLog\Models\AuthenticationLog as VendorLoginAudit;
 use Spatie\LaravelPackageTools\Package;
 
@@ -54,12 +64,14 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
             ->name(self::$name)
             ->hasConfigFile('login-audit')
             ->hasTranslations()
+            ->hasCommands([LoginAuditHashSecretsCommand::class])
             ->hasMigrations([
                 '2026_05_10_190857_01_create_login_audit_table',
                 '2026_07_09_000001_add_activity_lookup_hashes_to_login_audit_table',
                 '2026_07_10_000001_drop_plaintext_ip_from_login_audit_table',
                 '2026_08_12_000001_repair_legacy_login_audit_schema',
                 '2026_11_14_000001_allow_actorless_login_audit_rows',
+                '2026_11_23_000001_add_hash_key_id_to_login_audit_table',
             ]);
     }
 
@@ -69,6 +81,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
         parent::registeringPackage();
 
         $this->syncVendorAuthenticationLogConfiguration();
+        $this->replaceUpstreamListeners();
         $this->app->register(AdminServiceProvider::class);
     }
 
@@ -80,6 +93,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
 
         $this
             ->registerModels()
+            ->registerUserRelation()
             ->registerPolicies()
             ->registerSettings()
             ->syncSettings()
@@ -103,6 +117,48 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
         $this->syncVendorAuthenticationLogConfiguration();
 
         $this->surface()->models([LoginAudit::class]);
+
+        return $this;
+    }
+
+    /**
+     * The upstream provider is discovered on its own and registers whichever
+     * listeners its config names when it registers, which can be before this
+     * package's config exists and is the upstream listeners in an application
+     * that never published a config. Those write to a table that only this
+     * package's migrations create, so a sign-in failed with "no such table"
+     * whenever Login Audit was present but not installed. Binding each
+     * upstream listener to its Capell replacement makes the container hand out
+     * the replacement whatever was registered and in whatever order, and each
+     * replacement does nothing until the package is installed.
+     */
+    private function replaceUpstreamListeners(): void
+    {
+        $this->app->bind(VendorLoginListener::class, LoginListener::class);
+        $this->app->bind(VendorFailedLoginListener::class, FailedLoginListener::class);
+        $this->app->bind(VendorLogoutListener::class, LogoutListener::class);
+        $this->app->bind(VendorOtherDeviceLogoutListener::class, OtherDeviceLogoutListener::class);
+    }
+
+    /**
+     * The user screens read sign-in history through an `authentications`
+     * relation. A user model that declares its own (or carries the upstream
+     * trait) keeps it; any other configured user model gets the relation here,
+     * so the host application needs no Login Audit code in its model.
+     */
+    private function registerUserRelation(): self
+    {
+        $userModel = config('auth.providers.users.model');
+
+        if (is_string($userModel)
+            && is_a($userModel, Model::class, true)
+            && ! method_exists($userModel, 'authentications')
+        ) {
+            $userModel::resolveRelationUsing(
+                'authentications',
+                static fn (Model $user): MorphMany => $user->morphMany(LoginAudit::class, 'authenticatable')->latest('login_at'),
+            );
+        }
 
         return $this;
     }

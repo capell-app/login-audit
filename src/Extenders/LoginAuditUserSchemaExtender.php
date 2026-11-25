@@ -71,7 +71,7 @@ final class LoginAuditUserSchemaExtender extends AbstractUserResourceBridge
     #[Override]
     public function extendRelationManagers(Model $record, array $relationManagers, UserSchemaContextData $context): array
     {
-        if (! method_exists($record, 'authentications')) {
+        if (! $record->isRelation('authentications')) {
             return $relationManagers;
         }
 
