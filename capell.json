@@ -6,6 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
+    "launchStatus": "preview",
     "description": "A read-only admin list of sign-ins and failed attempts, with suspicious flags, spreadsheet export and a login history on each user page.",
     "product": {
         "group": "Capell Security & Compliance",
