@@ -99,6 +99,7 @@ Login Audit is an **Available** Capell package in the **Capell Security & Compli
 - `ShouldTrackUserIpAddressesAction`
 - `SummariseLoginAuditUserAgentAction`
 - `UpdateLastSeenForActorAction`
+- `UpdateLoginAuditActivityAction`
 
 ### Data objects
 

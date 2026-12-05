@@ -12,6 +12,7 @@ use Capell\LoginAudit\Listeners\LogoutListener;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Support\Hashing\LoginAuditHashSecrets;
 use Capell\Tests\Fixtures\Models\User;
+use Capell\Tests\Support\Concerns\UsesIsolatedMigrationDatabase;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Schema\Blueprint;
@@ -19,6 +20,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Rappasoft\LaravelAuthenticationLog\LaravelAuthenticationLogServiceProvider;
+
+// The pre-upgrade scenario removes hash_key_id before asking the rotation command to inspect storage.
+uses(UsesIsolatedMigrationDatabase::class);
 
 const ROTATION_OLD_SECRET = 'login-audit-old-secret-exposed-in-a-transcript';
 const ROTATION_NEW_SECRET = 'login-audit-new-secret-after-rotation';

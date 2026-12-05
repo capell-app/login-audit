@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Capell\LoginAudit\Actions;
 
 use Capell\LoginAudit\Models\LoginAudit;
-use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
-use Throwable;
 
 final class UpdateLastSeenForActorAction
 {
@@ -48,13 +46,7 @@ final class UpdateLastSeenForActorAction
 
         $this->rememberAudit($actor, $request, $ipAddressHash, $userAgentHash, $audit);
 
-        if (! $this->shouldUpdate($audit, $trackedAt)) {
-            return $audit;
-        }
-
-        $audit->last_seen_at = $trackedAt;
-        $audit->last_activity_at = $trackedAt;
-        $audit->save();
+        UpdateLoginAuditActivityAction::run($audit, $trackedAt);
 
         return $audit;
     }
@@ -202,32 +194,6 @@ final class UpdateLastSeenForActorAction
             'ip' => $ipAddressHash,
             'agent' => $userAgentHash,
         ], JSON_THROW_ON_ERROR));
-    }
-
-    private function shouldUpdate(LoginAudit $audit, CarbonImmutable $trackedAt): bool
-    {
-        if ($audit->last_seen_at === null) {
-            return true;
-        }
-
-        $graceSeconds = $this->activityUpdateGraceSeconds();
-        if ($graceSeconds <= 0) {
-            return true;
-        }
-
-        return $audit->last_seen_at->lessThanOrEqualTo($trackedAt->subSeconds($graceSeconds));
-    }
-
-    private function activityUpdateGraceSeconds(): int
-    {
-        try {
-            /** @var LoginAuditSettings $settings */
-            $settings = resolve(LoginAuditSettings::class);
-
-            return max(0, $settings->activity_update_grace_seconds);
-        } catch (Throwable) {
-            return 60;
-        }
     }
 
     private function hasActivityLookupHashes(): bool

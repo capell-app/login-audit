@@ -89,15 +89,15 @@ final class RecordSuccessfulLoginAction
                         $query->whereNull('last_activity_at')->where('login_at', '>', $cutoff);
                     });
             })
-            ->orderByDesc('last_activity_at')
-            ->orderByDesc('login_at')
+            ->latest('last_activity_at')
+            ->latest('login_at')
             ->first();
 
         if (! $open instanceof LoginAudit) {
             return false;
         }
 
-        $open->forceFill(['last_activity_at' => $now])->save();
+        UpdateLoginAuditActivityAction::run($open, $now);
 
         return true;
     }

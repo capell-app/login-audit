@@ -47,7 +47,7 @@ final class BuildLoginAuditsCsvAction
         ]), escape: '');
 
         $this->query($authenticatable, $query)
-            ->cursor()
+            ->lazy(500)
             ->each(static function (LoginAudit $loginAudit) use ($stream): void {
                 fputcsv($stream, array_map(self::csvValue(...), [
                     $loginAudit->id,

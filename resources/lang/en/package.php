@@ -20,8 +20,8 @@ return [
         'hash_secret_rotation' => [
             'label' => 'Login Audit: hash secret rotation',
             'none' => 'No previous hash secret is configured.',
-            'in_use' => ':count previous hash secret(s) configured. :rows retained row(s) may still depend on them; the retention purge should remove the last by :date.',
-            'removable' => ':count previous hash secret(s) configured, and no retained row depends on them any more.',
+            'in_use' => 'Previous hash secrets configured: :count. Retained rows that may still depend on them: :rows; the retention purge should remove the last by :date.',
+            'removable' => 'Previous hash secrets configured: :count. No retained rows depend on them any more.',
             'remediation' => 'Run php artisan login-audit:hash-secrets. Once it reports that the previous secrets can be removed, delete CAPELL_LOGIN_AUDIT_PREVIOUS_HASH_SECRETS and rebuild the config cache.',
             'missing_secret' => 'No login audit hash secret is set: neither CAPELL_LOGIN_AUDIT_HASH_SECRET nor APP_KEY has a value, so sign-in events cannot be recorded.',
             'missing_secret_remediation' => 'Set CAPELL_LOGIN_AUDIT_HASH_SECRET (or APP_KEY) and rebuild the config cache.',
@@ -35,6 +35,6 @@ return [
         'rows_unknown' => 'Rows written before key identifiers were recorded (secret unknown): :count',
         'none_configured' => 'No previous hash secret is configured; nothing to remove.',
         'removable' => 'No retained row depends on a previous hash secret. Remove CAPELL_LOGIN_AUDIT_PREVIOUS_HASH_SECRETS (and any old APP_KEY kept only for this) and rebuild the config cache.',
-        'still_needed' => 'Keep the previous hash secrets: :rows retained row(s) may depend on them. With :days-day retention the purge should remove the last by :date; run this command again then.',
+        'still_needed' => 'Keep the previous hash secrets. Retained rows that may depend on them: :rows. With :days-day retention the purge should remove the last by :date; run this command again then.',
     ],
 ];

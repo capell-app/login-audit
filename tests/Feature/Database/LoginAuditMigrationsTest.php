@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use Capell\Tests\Support\Concerns\UsesIsolatedMigrationDatabase;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+
+// These migration scenarios create custom and legacy authentication-log schemas.
+uses(UsesIsolatedMigrationDatabase::class);
 
 it('loads the package-owned authentication log table migration', function (): void {
     $tableName = config('login-audit.table_name', 'login_audit');

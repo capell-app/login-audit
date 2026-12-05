@@ -5,8 +5,12 @@ declare(strict_types=1);
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\LoginAudit\Health\LoginAuditHealthCheck;
 use Capell\LoginAudit\Tests\Fixtures\Autoload\LoginAuditPlainUser;
+use Capell\Tests\Support\Concerns\UsesIsolatedMigrationDatabase;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Schema;
+
+// The missing-storage scenario drops the configured login-audit table before running diagnostics.
+uses(UsesIsolatedMigrationDatabase::class);
 
 it('reports a compatible capell api version', function (): void {
     expect(LoginAuditHealthCheck::compatibleCapellApiVersion())->toBe('^1.0');
