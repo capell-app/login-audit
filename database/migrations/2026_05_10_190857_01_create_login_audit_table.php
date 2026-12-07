@@ -21,7 +21,7 @@ return new class extends Migration
 
         Schema::create($tableName, function (Blueprint $table): void {
             $table->id();
-            $table->morphs('authenticatable');
+            $table->morphs('authenticatable', TableName::index(Config::string('login-audit.table_name', 'login_audit'), ['authenticatable_type', 'authenticatable_id'], 'index'));
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();
             $table->string('device_id')->nullable()->index();

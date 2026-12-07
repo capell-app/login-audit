@@ -72,6 +72,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
                 '2026_08_12_000001_repair_legacy_login_audit_schema',
                 '2026_11_14_000001_allow_actorless_login_audit_rows',
                 '2026_11_23_000001_add_hash_key_id_to_login_audit_table',
+                '2026_12_06_000001_shorten_prefixed_login_audit_index_names',
             ]);
     }
 

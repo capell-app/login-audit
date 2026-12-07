@@ -77,6 +77,7 @@ it('declares the login audit extension surfaces in the manifest', function (): v
     expect($manifest['contributes'] ?? [])->toContain(
         [
             'type' => 'admin-resource',
+            'label' => 'Access Logs',
             'class' => LoginAuditAdminResourcesContribution::class,
             'resourceClass' => LoginAuditResource::class,
         ],
