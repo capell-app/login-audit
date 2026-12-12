@@ -13,6 +13,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Config;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
@@ -30,13 +31,11 @@ it('falls back safely when login audit settings cannot be resolved', function ()
 });
 
 it('clamps retention days to at least one day', function (): void {
-    seedLoginAuditSettingsAndModelSetting('show_login_audits', true);
     seedLoginAuditSettingsAndModelSetting('retention_days', 0);
     seedLoginAuditSettingsAndModelSetting('track_user_ip_addresses', true);
     seedLoginAuditSettingsAndModelSetting('track_admin_activity', true);
     seedLoginAuditSettingsAndModelSetting('activity_update_grace_seconds', 60);
     seedLoginAuditSettingsAndModelSetting('last_purged_at', null);
-    seedLoginAuditSettingsAndModelSetting('enable_user_resource_bridge', true);
 
     Config::set('login-audit.purge', 365);
     Config::set('authentication-log.purge', 365);
@@ -64,37 +63,59 @@ it('declares settings metadata health compatibility and immutable audit date cas
         ->and($audit->last_seen_at)->toBeInstanceOf(DateTimeImmutable::class);
 });
 
-it('builds the login audit settings schema controls', function (): void {
+it('builds the login audit settings schema controls with tuning fields in a collapsed advanced section', function (): void {
     $components = LoginAuditSettingsSchema::make(Schema::make());
 
-    expect($components)->toHaveCount(1)
-        ->and($components[0])->toBeInstanceOf(Grid::class);
+    [$main, $advanced] = $components + [null, null];
+    throw_unless($main instanceof Grid && $advanced instanceof Section, RuntimeException::class, 'Expected the main grid followed by the advanced section.');
 
-    $childComponents = rawLoginAuditSettingsChildComponents($components[0]);
+    expect($components)->toHaveCount(2);
 
-    expect($childComponents)
-        ->toHaveCount(16)
+    expect(array_map(
+        static fn (object $component): string => $component::class,
+        rawLoginAuditSettingsChildComponents($main),
+    ))->toBe([
+        Checkbox::class,
+        Toggle::class,
+        Toggle::class,
+        Toggle::class,
+        Toggle::class,
+        Toggle::class,
+        Toggle::class,
+        Toggle::class,
+        Toggle::class,
+        TextEntry::class,
+    ]);
+
+    expect($advanced->getHeading())->toBe(__('capell-login-audit::settings.advanced'))
+        ->and($advanced->getKey(isAbsolute: false))->toBe('advanced')
+        ->and($advanced->isCollapsed())->toBeTrue()
         ->and(array_map(
-            static fn (object $component): string => $component::class,
-            $childComponents,
+            static fn (object $component): string => $component instanceof TextInput ? $component->getName() : $component::class,
+            rawLoginAuditSettingsChildComponents($advanced),
         ))->toBe([
-            Toggle::class,
-            TextInput::class,
-            Checkbox::class,
-            Toggle::class,
-            TextInput::class,
-            Toggle::class,
-            Toggle::class,
-            TextInput::class,
-            TextInput::class,
-            Toggle::class,
-            Toggle::class,
-            Toggle::class,
-            Toggle::class,
-            Toggle::class,
-            Toggle::class,
-            TextEntry::class,
+            'retention_days',
+            'activity_update_grace_seconds',
+            'failed_login_threshold',
+            'failed_login_window_minutes',
         ]);
+});
+
+it('no longer carries the single-value login audit settings', function (string $property): void {
+    expect(property_exists(LoginAuditSettings::class, $property))->toBeFalse();
+})->with(['show_login_audits', 'enable_user_resource_bridge']);
+
+it('deletes the stored single-value login audit settings', function (): void {
+    $settingsMigrator = resolve(SettingsMigrator::class);
+    $settingsMigrator->add('login_audit.show_login_audits', true);
+    $settingsMigrator->add('login_audit.enable_user_resource_bridge', false);
+
+    $migration = require dirname(__DIR__, 2) . '/database/settings/2026_12_10_000001_delete_login_audit_single_value_settings.php';
+    $migration->up();
+    $migration->up();
+
+    expect($settingsMigrator->exists('login_audit.show_login_audits'))->toBeFalse()
+        ->and($settingsMigrator->exists('login_audit.enable_user_resource_bridge'))->toBeFalse();
 });
 
 function seedLoginAuditSettingsAndModelSetting(string $settingName, mixed $value): void
@@ -127,7 +148,6 @@ function seedLoginAuditSettingsAndModelSetting(string $settingName, mixed $value
 function defaultLoginAuditSettingsAndModelSettings(): array
 {
     return [
-        'show_login_audits' => true,
         'retention_days' => 90,
         'track_user_ip_addresses' => true,
         'track_admin_activity' => true,
@@ -141,14 +161,13 @@ function defaultLoginAuditSettingsAndModelSettings(): array
         'alert_failed_logins' => false,
         'alert_suspicious_logins' => true,
         'last_purged_at' => null,
-        'enable_user_resource_bridge' => true,
     ];
 }
 
 /**
  * @return array<int, object>
  */
-function rawLoginAuditSettingsChildComponents(Grid $grid): array
+function rawLoginAuditSettingsChildComponents(Grid|Section $grid): array
 {
     $reflectionProperty = new ReflectionProperty($grid, 'childComponents');
     $childComponents = $reflectionProperty->getValue($grid);

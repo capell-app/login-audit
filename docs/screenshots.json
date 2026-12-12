@@ -58,7 +58,7 @@
             "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
             "screenshotPath": "packages/login-audit/docs/screenshots/dashboard-widget.png",
             "useCase": "A site owner confirms that Access Logs is available in dashboard/widget configuration after the package is installed.",
-            "waitFor": ".fi-wi-table:has-text(\"Login audits\")",
+            "waitFor": ".fi-wi-table:has-text(\"Access Logs\")",
             "scenario": "admin-index"
         },
         {

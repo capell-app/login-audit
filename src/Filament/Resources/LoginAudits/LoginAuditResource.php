@@ -34,6 +34,21 @@ class LoginAuditResource extends AuthenticationLogResource
         return (string) __('capell-login-audit::navigation.login_audits');
     }
 
+    /**
+     * The vendor parent calls these Authentication Logs; Capell uses one name, Access Logs, in the sidebar, title and breadcrumb.
+     */
+    #[Override]
+    public static function getLabel(): string
+    {
+        return (string) __('capell-login-audit::navigation.login_audit');
+    }
+
+    #[Override]
+    public static function getPluralLabel(): string
+    {
+        return (string) __('capell-login-audit::navigation.login_audits');
+    }
+
     #[Override]
     public static function getNavigationGroup(): ?string
     {

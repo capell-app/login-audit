@@ -6,6 +6,7 @@ use Capell\LoginAudit\Data\LoginAuditEventData;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
 use Capell\LoginAudit\Filament\Resources\Users\RelationManagers\LoginAuditsRelationManager;
 use Capell\LoginAudit\Models\LoginAudit;
+use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -52,7 +53,8 @@ it('builds login audit table columns filters and helper fallbacks', function ():
 
     expect($configured->getColumns())->toHaveCount(12)
         ->and($configured->getFilters())->toHaveCount(5)
-        ->and(loginAuditComponentNames($configured->getHeaderActions()))->toBe(['exportLoginAuditsCsv', 'exportAllLoginAuditsCsv']);
+        ->and($configured->getHeaderActions())->toHaveCount(1)
+        ->and(AdminSurfaceAssertions::actionNames($configured->getHeaderActions()))->toContain('exportLoginAuditsCsv', 'exportAllLoginAuditsCsv');
 });
 
 it('builds login audit user relation manager table metadata', function (): void {
@@ -81,7 +83,8 @@ it('builds login audit user relation manager table metadata', function (): void 
             'last_activity_at',
         ])
         ->and($filterNames)->toBe(['outcome', 'is_suspicious', 'session_state', 'login_at', 'is_trusted'])
-        ->and(loginAuditComponentNames($table->getHeaderActions()))->toBe(['exportLoginAuditsCsv', 'exportAllLoginAuditsCsv']);
+        ->and($table->getHeaderActions())->toHaveCount(1)
+        ->and(AdminSurfaceAssertions::actionNames($table->getHeaderActions()))->toBe(['exportLoginAuditsCsv', 'exportAllLoginAuditsCsv']);
 });
 
 /** @param Builder<LoginAudit> $query */

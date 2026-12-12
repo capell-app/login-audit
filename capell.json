@@ -220,7 +220,7 @@
             },
             {
                 "path": "docs/screenshots/dashboard-widget.png",
-                "alt": "System health page with a Login audits panel listing recent admin sign-ins and a View all button.",
+                "alt": "System health page with an Access Logs panel listing recent admin sign-ins and a View all button.",
                 "caption": "Recent sign-ins also appear on the System health page, with a link to the full list."
             },
             {

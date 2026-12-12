@@ -118,7 +118,7 @@ final class LoginAuditsRelationManager extends RelationManager
             ->recordActions([
                 LoginAuditsTable::inspectAction(),
             ])
-            ->headerActions(LoginAuditsTable::exportCsvActions(fn (): Model => $this->getOwnerRecord()));
+            ->headerActions([LoginAuditsTable::exportCsvActionGroup(fn (): Model => $this->getOwnerRecord())]);
     }
 
     #[Override]

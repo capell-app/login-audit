@@ -10,8 +10,6 @@ use Spatie\LaravelSettings\Settings;
 
 final class LoginAuditSettings extends Settings implements SettingsContract
 {
-    public bool $show_login_audits = true;
-
     public int $retention_days = 90;
 
     public bool $track_user_ip_addresses = true;
@@ -37,8 +35,6 @@ final class LoginAuditSettings extends Settings implements SettingsContract
     public bool $alert_suspicious_logins = true;
 
     public ?string $last_purged_at = null;
-
-    public bool $enable_user_resource_bridge = true;
 
     public bool $allow_staff_approved_two_factor_resets = false;
 

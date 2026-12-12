@@ -30,7 +30,7 @@ final class LoginAuditsFilamentWidget extends BaseWidget implements CapellFilame
     use GatedByRoleAndSettings;
 
     /** @var list<string> */
-    protected static array $rolesConfigKeys = ['admin', 'super_admin'];
+    protected static array $rolesConfigKeys = ['administrator', 'super_admin'];
 
     protected static string $settingsKey = 'login_audits';
 
@@ -53,7 +53,7 @@ final class LoginAuditsFilamentWidget extends BaseWidget implements CapellFilame
             ->paginationPageOptions([5])
             ->queryStringIdentifier('login-audits')
             ->searchable(false)
-            ->heading(__('capell-admin::heading.login_audits'))
+            ->heading(__('capell-login-audit::dashboard.access_logs'))
             ->columns($this->getTableColumns())
             ->defaultSort('login_at', 'desc')
             ->recordClasses(

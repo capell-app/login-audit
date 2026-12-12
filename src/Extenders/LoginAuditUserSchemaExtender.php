@@ -6,9 +6,9 @@ namespace Capell\LoginAudit\Extenders;
 
 use Capell\Admin\Data\Schemas\UserSchemaContextData;
 use Capell\Admin\Support\Bridges\AbstractUserResourceBridge;
+use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Filament\Resources\Users\RelationManagers\LoginAuditsRelationManager;
 use Capell\LoginAudit\Models\LoginAudit;
-use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
@@ -17,24 +17,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Number;
 use Override;
-use Throwable;
 
 final class LoginAuditUserSchemaExtender extends AbstractUserResourceBridge
 {
     #[Override]
-    public function supports(UserSchemaContextData $context): bool
-    {
-        try {
-            return resolve(LoginAuditSettings::class)->enable_user_resource_bridge;
-        } catch (Throwable) {
-            return false;
-        }
-    }
-
-    #[Override]
     public function extendSidebarComponents(Schema $schema, UserSchemaContextData $context): array
     {
         if (! $context->record instanceof Model) {
+            return [];
+        }
+
+        // The counts come from the same audit rows as the relation manager, so they need the same permission.
+        if (! LoginAuditResource::canViewAny()) {
             return [];
         }
 

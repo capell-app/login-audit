@@ -8,6 +8,7 @@ use Capell\LoginAudit\Filament\Resources\Users\RelationManagers\LoginAuditsRelat
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Capell\LoginAudit\Tests\Fixtures\Autoload\LoginAuditBridgeTestUser;
+use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
@@ -15,6 +16,8 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Schema as DatabaseSchema;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
+
+uses(CreatesAdminUser::class);
 
 function seedBridgeSetting(string $settingKey, mixed $value): void
 {
@@ -30,12 +33,10 @@ function seedBridgeSetting(string $settingKey, mixed $value): void
     $settingsMigrator->add($settingKey, $value);
 }
 
-function seedLoginAuditBridgeSettings(bool $packageEnabled = true): void
+function seedLoginAuditBridgeSettings(): void
 {
-    seedBridgeSetting('login_audit.show_login_audits', true);
     seedBridgeSetting('login_audit.retention_days', 90);
     seedBridgeSetting('login_audit.track_user_ip_addresses', true);
-    seedBridgeSetting('login_audit.enable_user_resource_bridge', $packageEnabled);
 
     app()->forgetInstance(LoginAuditSettings::class);
 }
@@ -74,8 +75,9 @@ function rawTextContent(Text $component): string
     return $content instanceof Closure ? $content() : (string) $content;
 }
 
-it('adds sidebar summaries and relation manager when both bridge settings are enabled', function (): void {
+it('adds sidebar summaries and relation manager to the edited user', function (): void {
     seedLoginAuditBridgeSettings();
+    test()->actingAsAdmin();
 
     $user = makeLoginAuditBridgeUser();
 
@@ -118,33 +120,35 @@ it('adds sidebar summaries and relation manager when both bridge settings are en
         ->toContain('Active sessions: 1');
 });
 
-it('uses the package setting independently of the retired admin login audit flag', function (): void {
+it('shows no login counts to a user who cannot view login audits', function (): void {
+    // Catches: the sidebar leaking login, failure, device and session counts to anyone who can open a user's edit page.
     seedLoginAuditBridgeSettings();
-    seedBridgeSetting('admin.enable_login_audit_user_bridge', false);
+    test()->actingAsUser();
+
+    $user = makeLoginAuditBridgeUser();
+
+    LoginAudit::factory()->create([
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
+        'login_at' => now()->subDay(),
+        'login_successful' => true,
+    ]);
+
+    $extender = resolve(LoginAuditUserSchemaExtender::class);
+    $context = UserSchemaContextData::forEdit($user, [], 'default');
+
+    expect(LoginAuditsRelationManager::canViewForRecord($user, 'edit'))->toBeFalse()
+        ->and($extender->extendSidebarComponents(Schema::make(), $context))->toBe([]);
+});
+
+it('supports user editing even when an old install stored the bridge as off', function (): void {
+    seedLoginAuditBridgeSettings();
+    seedBridgeSetting('login_audit.enable_user_resource_bridge', false);
 
     $extender = resolve(LoginAuditUserSchemaExtender::class);
     $context = UserSchemaContextData::forEdit(makeLoginAuditBridgeUser(), [], 'default');
 
     expect($extender->supports($context))->toBeTrue();
-});
-
-it('uses the package setting independently of the retired security access flag', function (): void {
-    seedLoginAuditBridgeSettings();
-    seedBridgeSetting('admin.enable_security_access_user_bridge', false);
-
-    $extender = resolve(LoginAuditUserSchemaExtender::class);
-    $context = UserSchemaContextData::forEdit(makeLoginAuditBridgeUser(), [], 'default');
-
-    expect($extender->supports($context))->toBeTrue();
-});
-
-it('does not support the bridge when login audit disables its user bridge', function (): void {
-    seedLoginAuditBridgeSettings(packageEnabled: false);
-
-    $extender = resolve(LoginAuditUserSchemaExtender::class);
-    $context = UserSchemaContextData::forEdit(makeLoginAuditBridgeUser(), [], 'default');
-
-    expect($extender->supports($context))->toBeFalse();
 });
 
 it('does not duplicate the login audits relation manager', function (): void {

@@ -5,7 +5,7 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "1a956e61768d64e584c082c5cf1be98f5aa5a0d6",
+                "commit": "56c595d02934f8004d225ace8f2dacfe3ee499fb",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "1da7013ad992cded00544b8722be8a4af0fc86acad1a95d9bc63a5e67da9e590",
                     "Providers/LoginAuditServiceProvider.php": "ca679441f6f5c082fd1e933e65b43bf9daa2b28394f4a2ceaf7c1a354d13a05d",

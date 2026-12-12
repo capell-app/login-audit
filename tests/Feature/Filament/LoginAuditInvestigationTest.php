@@ -347,6 +347,8 @@ function loginAuditEmptyStateTable(Builder $query): Table
 {
     $livewire = Mockery::mock(HasTable::class);
     $livewire->shouldReceive('makeFilamentTranslatableContentDriver')->andReturn(null);
+    // The empty-state copy reads whether a search or filter is narrowing the list.
+    $livewire->shouldReceive('hasTableSearch')->andReturn(true);
 
     return Table::make($livewire)->query($query);
 }

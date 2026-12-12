@@ -34,7 +34,7 @@ it('detects overdue and unknown purge evidence with a stable fingerprint', funct
 
 it('reads purge evidence and retention from real settings', function (): void {
     $migrator = resolve(SettingsMigrator::class);
-    $defaults = ['show_login_audits' => true, 'retention_days' => 42, 'track_user_ip_addresses' => true, 'track_admin_activity' => true, 'activity_update_grace_seconds' => 60, 'enable_suspicious_detection' => true, 'enable_geo_location' => false, 'failed_login_threshold' => 5, 'failed_login_window_minutes' => 60, 'check_unusual_login_times' => false, 'alert_new_devices' => true, 'alert_failed_logins' => false, 'alert_suspicious_logins' => true, 'last_purged_at' => '2026-10-01T00:00:00+00:00', 'enable_user_resource_bridge' => true, 'allow_staff_approved_two_factor_resets' => false];
+    $defaults = ['retention_days' => 42, 'track_user_ip_addresses' => true, 'track_admin_activity' => true, 'activity_update_grace_seconds' => 60, 'enable_suspicious_detection' => true, 'enable_geo_location' => false, 'failed_login_threshold' => 5, 'failed_login_window_minutes' => 60, 'check_unusual_login_times' => false, 'alert_new_devices' => true, 'alert_failed_logins' => false, 'alert_suspicious_logins' => true, 'last_purged_at' => '2026-10-01T00:00:00+00:00', 'allow_staff_approved_two_factor_resets' => false];
     foreach ($defaults as $key => $value) {
         if ($migrator->exists('login_audit.' . $key)) {
             $migrator->update('login_audit.' . $key, fn (): mixed => $value);

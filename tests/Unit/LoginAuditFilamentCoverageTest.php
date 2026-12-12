@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Capell\Admin\Data\Bridges\AdminBridgeContextData;
+use Capell\Admin\Enums\DashboardWidgetSectionEnum;
 use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\LoginAudit\Bridges\LoginAuditAdminBridge;
 use Capell\LoginAudit\Filament\Extenders\LoginAuditAdminPanelExtender;
@@ -20,6 +21,7 @@ it('declares login audit dashboard settings keys', function (): void {
             'key' => 'login_audits',
             'label' => __('capell-login-audit::dashboard.access_logs'),
             'group' => __('capell-login-audit::dashboard.group'),
+            'section' => DashboardWidgetSectionEnum::Health,
         ],
     ])->and((new LoginAuditAdminBridge)->isEnabled(AdminBridgeContextData::forPackage('capell-login-audit')))->toBeTrue();
 });
@@ -28,7 +30,7 @@ it('declares login audit resource labels and pages', function (): void {
     expect(LoginAuditResource::getModel())->toBe(LoginAudit::class)
         ->and(LoginAuditResource::getNavigationGroup())->toBe(NavigationGroupEnum::Users->value)
         ->and(LoginAuditResource::getNavigationLabel())->toBe('Access Logs')
-        ->and(LoginAuditResource::getPluralModelLabel())->toBe('Authentication Logs')
+        ->and(LoginAuditResource::getPluralModelLabel())->toBe('Access Logs')
         ->and(LoginAuditResource::getPages())->toHaveKeys(['index']);
 });
 

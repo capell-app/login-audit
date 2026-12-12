@@ -44,7 +44,7 @@ This guide is for owners and operators who watch sign-in activity. Login Audit r
 
 ### How to check one user's sign-in history while editing them
 
-1. Open the user's record in the admin (this requires **Show Access Logs on Users** to be turned on in settings).
+1. Open the user's record in the admin.
 2. Look at the access summary on the user's edit screen. It shows recent login counts, failed attempts, recent devices, and active sessions.
 3. Open the **Access log history** for that user to see each of their authentication attempts, including which devices are trusted and when each was last active.
 
@@ -81,23 +81,21 @@ For example, a threshold of 5 and a window of 60 minutes means the first four fa
 1. Go to **System > Security & Access**.
 2. Turn **Track User IP Addresses** off if your site policy requires access logs without IP retention.
 3. Turn **Resolve Geo Location** on only if you have a location provider configured and a lawful basis for keeping location data.
-4. Use **Show Access Logs** and **Show Access Logs on Users** to control where the log and the per-user summary appear.
-5. Save the settings.
+4. Save the settings.
 
 ### How to set how long entries are kept
 
 1. Go to **System > Security & Access**.
-2. Set **Access Log Retention** to the number of days you want to keep entries.
+2. Open **Advanced** and set **Access Log Retention** to the number of days you want to keep entries.
 3. Save the settings. Older entries are removed automatically after that many days, so review or export anything you need before it ages out. The **Last Purged** line shows when old entries were last cleared.
 
 ## Troubleshooting
 
-| What you see                                         | What it means                                                               | What to do                                                                                                                                                      |
-| ---------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| You want to check one person                         | You need that user's sign-ins only                                          | Open their access summary from the user edit screen, if **Show Access Logs on Users** is enabled                                                                |
-| Repeated failed sign-ins for one account             | A possible attempt to break in                                              | Treat it as suspicious; contact the user, and consider tightening sign-in rules with your developer                                                             |
-| A new-device alert you did not expect                | Someone signed in from an unfamiliar device                                 | Contact the user to confirm it was them; if not, have them reset their password                                                                                 |
-| The per-user summary is missing from a user's record | **Show Access Logs on Users** is off, or the user model does not support it | Turn on **Show Access Logs on Users** in **System > Security & Access**                                                                                         |
-| Compliance asks for records                          | You need a file of the log                                                  | Apply the requested filters, then use **Export these results** and confirm the matching count; use **Export complete log** only for the full authorised history |
-| Old entries are gone                                 | They aged out past **Access Log Retention**                                 | Increase **Access Log Retention** going forward, and export future records before they age out                                                                  |
-| No location appears on entries                       | **Resolve Geo Location** is off, or no location provider is set up          | Turn on **Resolve Geo Location** in settings if you have a provider and a lawful basis for it                                                                   |
+| What you see                             | What it means                                                      | What to do                                                                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| You want to check one person             | You need that user's sign-ins only                                 | Open their access summary from the user edit screen                                                                                                             |
+| Repeated failed sign-ins for one account | A possible attempt to break in                                     | Treat it as suspicious; contact the user, and consider tightening sign-in rules with your developer                                                             |
+| A new-device alert you did not expect    | Someone signed in from an unfamiliar device                        | Contact the user to confirm it was them; if not, have them reset their password                                                                                 |
+| Compliance asks for records              | You need a file of the log                                         | Apply the requested filters, then use **Export these results** and confirm the matching count; use **Export complete log** only for the full authorised history |
+| Old entries are gone                     | They aged out past **Access Log Retention**                        | Increase **Access Log Retention** going forward, and export future records before they age out                                                                  |
+| No location appears on entries           | **Resolve Geo Location** is off, or no location provider is set up | Turn on **Resolve Geo Location** in settings if you have a provider and a lawful basis for it                                                                   |

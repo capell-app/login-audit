@@ -44,7 +44,6 @@ function seedLoginAuditSetting(string $settingName, mixed $value): void
 function defaultLoginAuditSettingsForSettingsTest(): array
 {
     return [
-        'show_login_audits' => true,
         'retention_days' => 90,
         'track_user_ip_addresses' => true,
         'track_admin_activity' => true,
@@ -58,13 +57,11 @@ function defaultLoginAuditSettingsForSettingsTest(): array
         'alert_failed_logins' => false,
         'alert_suspicious_logins' => true,
         'last_purged_at' => null,
-        'enable_user_resource_bridge' => true,
         'allow_staff_approved_two_factor_resets' => false,
     ];
 }
 
 it('uses retention days settings for the purge command configuration', function (): void {
-    seedLoginAuditSetting('show_login_audits', true);
     seedLoginAuditSetting('retention_days', 42);
     seedLoginAuditSetting('track_user_ip_addresses', true);
     seedLoginAuditSetting('track_admin_activity', true);
@@ -81,13 +78,11 @@ it('uses retention days settings for the purge command configuration', function 
 });
 
 it('records the last successful login audit purge timestamp in settings', function (): void {
-    seedLoginAuditSetting('show_login_audits', true);
     seedLoginAuditSetting('retention_days', 90);
     seedLoginAuditSetting('track_user_ip_addresses', true);
     seedLoginAuditSetting('track_admin_activity', true);
     seedLoginAuditSetting('activity_update_grace_seconds', 60);
     seedLoginAuditSetting('last_purged_at', null);
-    seedLoginAuditSetting('enable_user_resource_bridge', true);
 
     $purgedAt = CarbonImmutable::parse('2026-06-04 09:15:00', 'UTC');
 
@@ -99,7 +94,6 @@ it('records the last successful login audit purge timestamp in settings', functi
 });
 
 it('does not retain an ip fingerprint when tracking is disabled', function (): void {
-    seedLoginAuditSetting('show_login_audits', true);
     seedLoginAuditSetting('retention_days', 90);
     seedLoginAuditSetting('track_user_ip_addresses', false);
     seedLoginAuditSetting('track_admin_activity', true);
@@ -117,7 +111,6 @@ it('does not retain an ip fingerprint when tracking is disabled', function (): v
 });
 
 it('does not retain vendor-created ip fingerprints when tracking is disabled', function (): void {
-    seedLoginAuditSetting('show_login_audits', true);
     seedLoginAuditSetting('retention_days', 90);
     seedLoginAuditSetting('track_user_ip_addresses', false);
     seedLoginAuditSetting('track_admin_activity', true);

@@ -13,6 +13,7 @@ use Capell\LoginAudit\Filament\Resources\LoginAudits\Schemas\LoginAuditInfolist;
 use Capell\LoginAudit\Models\LoginAudit;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\IconColumn;
@@ -43,8 +44,8 @@ class LoginAuditsTable implements TableConfigurator
     public static function configure(Table $table): Table
     {
         return $table
-            ->emptyStateHeading(__('capell-login-audit::settings.login_audits_empty'))
-            ->emptyStateDescription(__('capell-login-audit::settings.login_audits_empty_description'))
+            ->emptyStateHeading(fn (HasTable $livewire): string => $livewire->hasTableSearch() || $livewire->getTable()->isFiltered() ? __('capell-login-audit::settings.login_audits_empty') : __('capell-login-audit::settings.login_audits_none'))
+            ->emptyStateDescription(fn (HasTable $livewire): string => $livewire->hasTableSearch() || $livewire->getTable()->isFiltered() ? __('capell-login-audit::settings.login_audits_empty_description') : __('capell-login-audit::settings.login_audits_none_description'))
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['authenticatable']))
             ->defaultSort('login_at', 'desc')
             ->columns(static::getTableColumns())
@@ -52,7 +53,7 @@ class LoginAuditsTable implements TableConfigurator
             ->recordActions([
                 self::inspectAction(),
             ])
-            ->headerActions(self::exportCsvActions());
+            ->headerActions([self::exportCsvActionGroup()]);
     }
 
     /**
@@ -149,6 +150,20 @@ class LoginAuditsTable implements TableConfigurator
             TernaryFilter::make('is_trusted')
                 ->label(__('capell-login-audit::settings.trusted_device')),
         ];
+    }
+
+    /**
+     * Both exports behind one Export button, so the header carries a single action.
+     *
+     * @param  (Closure(): Model)|null  $authenticatable
+     */
+    public static function exportCsvActionGroup(?Closure $authenticatable = null): ActionGroup
+    {
+        return ActionGroup::make(self::exportCsvActions($authenticatable))
+            ->label(__('capell-login-audit::settings.export_csv'))
+            ->icon('heroicon-o-arrow-down-tray')
+            ->color('gray')
+            ->button();
     }
 
     /**

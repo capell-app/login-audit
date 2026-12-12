@@ -44,6 +44,7 @@ Login Audit is an **Available** Capell package in the **Capell Security & Compli
 - `packages/login-audit/database/settings/2026_06_06_000002_add_login_audit_alert_settings.php`
 - `packages/login-audit/database/settings/2026_06_06_000003_add_login_audit_geo_location_setting.php`
 - `packages/login-audit/database/settings/2026_08_05_000001_add_two_factor_reset_setting.php`
+- `packages/login-audit/database/settings/2026_12_10_000001_delete_login_audit_single_value_settings.php`
 
 ### Settings classes
 
