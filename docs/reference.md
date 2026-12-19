@@ -9,7 +9,7 @@ Developer reference for `capell-app/login-audit`. Start with the [README](../REA
 Login Audit is an **Available** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/login-audit` and extends these surfaces: admin.
 
 - Status: Available
-- Tier: paid
+- Tier: free
 - Bundle: security-compliance
 - Composer package: `capell-app/login-audit`
 - Namespace: `Capell\LoginAudit`

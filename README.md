@@ -11,7 +11,7 @@ Only global administrators with the right permission can open the list, which is
 Records are kept for 90 days by default, and a daily clean-up removes older ones. That clean-up needs background jobs running on your server. Open any user in the admin and their sign-in history is listed below their details. Filtered results or the whole list download as a spreadsheet file.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/login-audit).
-- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/login-audit).
+- **Licence:** Published under MIT in `composer.json`.
 - **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.92`, `capell-app/core ^1.0.92`, `rappasoft/laravel-authentication-log ^6.0 || ^5.0`, `tapp/filament-authentication-log ^4.0|^5.0`.
 - **Install:** `composer require capell-app/login-audit`.
 

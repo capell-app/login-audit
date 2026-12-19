@@ -10,7 +10,7 @@
     "description": "A read-only admin list of sign-ins and failed attempts, with suspicious flags, spreadsheet export and a login history on each user page.",
     "product": {
         "group": "Capell Security & Compliance",
-        "tier": "premium",
+        "tier": "free",
         "bundle": "security-compliance"
     },
     "namespace": "Capell\\LoginAudit",
@@ -174,10 +174,10 @@
         }
     ],
     "commercial": {
-        "proposedLicense": "paid",
+        "proposedLicense": "free",
         "requestedCertification": "first-party",
-        "supportPolicy": "priority",
-        "privateDocsRequested": true
+        "supportPolicy": "capell-first-party",
+        "privateDocsRequested": false
     },
     "marketplace": {
         "summary": "Records admin sign-ins and failed attempts, flags suspicious ones, and keeps a login history on each user for the days you choose.",
