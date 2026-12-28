@@ -12,7 +12,7 @@ Records are kept for 90 days by default, and a daily clean-up removes older ones
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/login-audit).
 - **Licence:** Published under MIT in `composer.json`.
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.92`, `capell-app/core ^1.0.92`, `rappasoft/laravel-authentication-log ^6.0 || ^5.0`, `tapp/filament-authentication-log ^4.0|^5.0`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `rappasoft/laravel-authentication-log ^6.0 || ^5.0`, `tapp/filament-authentication-log ^4.0|^5.0`.
 - **Install:** `composer require capell-app/login-audit`.
 
 ## Quick Start
@@ -32,7 +32,7 @@ Authentication events record exact audit rows; an after-commit observer delegate
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.92`, `capell-app/core ^1.0.92`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`.
 - Run migrations before opening package resources or public routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `authentication-log:purge (daily; package registered)`.
 

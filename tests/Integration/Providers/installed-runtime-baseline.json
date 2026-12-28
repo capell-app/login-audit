@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "56c595d02934f8004d225ace8f2dacfe3ee499fb",
+                "commit": "3681eb133fa434a76c08f4dc45e1d27d5d7acb2e",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "1da7013ad992cded00544b8722be8a4af0fc86acad1a95d9bc63a5e67da9e590",
-                    "Providers/LoginAuditServiceProvider.php": "ca679441f6f5c082fd1e933e65b43bf9daa2b28394f4a2ceaf7c1a354d13a05d",
+                    "Providers/LoginAuditServiceProvider.php": "2235db6682d897bc9cbd64739162732d73c3cf4e40e9e64dd5d70174bf3dfd12",
                     "Providers/MigrationMetadataServiceProvider.php": "d998a11edafda2ce45e058bfe0044b0ff0d946efba3f4945c129b52e5710395a"
                 },
                 "configure": null
@@ -689,6 +689,9 @@
                     "capell.security.weakness_check": [
                         "Capell\\LoginAudit\\Security\\LoginAuditPurgeStaleCheck"
                     ]
+                },
+                "views": {
+                    "capell-login-audit": ["<package>/resources/views"]
                 }
             },
             "uninstalledSurfaces": {
@@ -833,6 +836,9 @@
                             ]
                         }
                     }
+                },
+                "views": {
+                    "capell-login-audit": ["<package>/resources/views"]
                 }
             },
             "removableUninstalledSurfaces": []

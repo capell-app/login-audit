@@ -12,8 +12,8 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "capell-app/admin": "^1.0.92",
-        "capell-app/core": "^1.0.92",
+        "capell-app/admin": "^1.0.100",
+        "capell-app/core": "^1.0.100",
         "rappasoft/laravel-authentication-log": "^6.0 || ^5.0",
         "tapp/filament-authentication-log": "^4.0|^5.0"
     },

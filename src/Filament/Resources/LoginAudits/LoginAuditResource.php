@@ -55,4 +55,10 @@ class LoginAuditResource extends AuthenticationLogResource
         // The vendor parent declares ?string, so this returns the case value, which the sidebar resolves to Users.
         return NavigationGroupEnum::Users->value;
     }
+
+    /** @return array{section: string, about: string} how Capell's Settings screen lists this screen */
+    public static function settingsScreen(): array
+    {
+        return ['section' => 'people', 'about' => (string) __('capell-login-audit::navigation.settings_screen_about')];
+    }
 }

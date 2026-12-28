@@ -6,10 +6,12 @@ namespace Capell\LoginAudit\Providers;
 
 use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
 use Capell\Admin\Facades\CapellAdmin;
+use Capell\Admin\Support\Embedded\CapellPeople;
 use Capell\Admin\Support\Notifications\AdminNotificationGroupRegistry;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Contracts\Security\SecurityInventoryContributor;
 use Capell\Core\Contracts\Security\SecurityWeaknessCheck;
+use Capell\Core\Enums\Install\InstallMode;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
@@ -64,6 +66,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
             ->name(self::$name)
             ->hasConfigFile('login-audit')
             ->hasTranslations()
+            ->hasViews(self::$name)
             ->hasCommands([LoginAuditHashSecretsCommand::class])
             ->hasMigrations([
                 '2026_05_10_190857_01_create_login_audit_table',
@@ -214,6 +217,10 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
      */
     private function defaultAlertRecipients(): EloquentCollection
     {
+        if (InstallMode::isEmbedded()) {
+            return CapellPeople::owners();
+        }
+
         $userModel = config('auth.providers.users.model');
 
         if (! is_string($userModel) || ! is_a($userModel, Model::class, true)) {
@@ -222,14 +229,12 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
 
         return $userModel::query()
             ->get()
-            ->filter(function (Model $user): bool {
-                if (method_exists($user, 'isGlobalAdmin') && $user->isGlobalAdmin()) {
-                    return true;
+            ->filter(static function (Model $user): bool {
+                if (! $user instanceof Authenticatable) {
+                    return false;
                 }
 
-                return method_exists($user, 'hasRole')
-                    && $user instanceof Authenticatable
-                    && SiteScope::isGlobalActor($user);
+                return SiteScope::isGlobalActor($user);
             })
             ->values();
     }

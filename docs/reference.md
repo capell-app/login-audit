@@ -153,6 +153,10 @@ Login Audit is an **Available** Capell package in the **Capell Security & Compli
 
 - `Capell\LoginAudit\Health\LoginAuditHealthCheck`
 
+### Blade views
+
+- `packages/login-audit/resources/views/mail/new-device.blade.php`
+
 
 ## Data Model
 

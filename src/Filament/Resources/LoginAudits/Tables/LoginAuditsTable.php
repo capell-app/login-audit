@@ -110,6 +110,34 @@ class LoginAuditsTable implements TableConfigurator
     }
 
     /**
+     * By the name shown in the column. A row whose person is gone, or who signs in with another
+     * kind of account, has no name to sort by and comes together at one end.
+     *
+     * @param  Builder<LoginAudit>  $query
+     * @return Builder<LoginAudit>
+     */
+    public static function applyPersonSort(Builder $query, string $direction): Builder
+    {
+        $model = config('auth.providers.users.model');
+        $person = is_string($model) && is_a($model, Model::class, true) ? new $model : null;
+
+        if (! $person instanceof Model) {
+            return $query;
+        }
+
+        $audit = $query->getModel();
+
+        return $query->orderBy(
+            $person->newQueryWithoutScopes()
+                ->select($person->qualifyColumn('name'))
+                ->whereColumn($person->getQualifiedKeyName(), $audit->qualifyColumn('authenticatable_id'))
+                ->whereIn($audit->qualifyColumn('authenticatable_type'), array_values(array_unique([$person::class, $person->getMorphClass()])))
+                ->limit(1),
+            $direction === 'desc' ? 'desc' : 'asc',
+        );
+    }
+
+    /**
      * @return list<BaseFilter>
      */
     public static function getTableFilters(): array
@@ -214,7 +242,7 @@ class LoginAuditsTable implements TableConfigurator
                 ->color(fn (LoginAudit $record): ?string => $record->authenticatable === null ? 'danger' : null)
                 ->getStateUsing(fn (LoginAudit $record): string => LoginAuditEventData::fromRecord($record)->userLabel())
                 ->url(fn (LoginAudit $record): ?string => self::getAuthenticatableUrl($record))
-                ->sortable(),
+                ->sortable(query: self::applyPersonSort(...)),
             DateColumn::make('login_at')
                 ->label(trans('filament-authentication-log::filament-authentication-log.column.login_at')),
             TextColumn::make('device_name')
