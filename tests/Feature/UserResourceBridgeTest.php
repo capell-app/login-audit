@@ -3,18 +3,22 @@
 declare(strict_types=1);
 
 use Capell\Admin\Data\Schemas\UserSchemaContextData;
+use Capell\Admin\Filament\Resources\Users\Pages\EditUser;
 use Capell\LoginAudit\Extenders\LoginAuditUserSchemaExtender;
 use Capell\LoginAudit\Filament\Resources\Users\RelationManagers\LoginAuditsRelationManager;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Capell\LoginAudit\Tests\Fixtures\Autoload\LoginAuditBridgeTestUser;
+use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
+use Filament\Actions\Testing\TestAction;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Schema as DatabaseSchema;
+use Livewire\Livewire;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 
 uses(CreatesAdminUser::class);
@@ -75,7 +79,7 @@ function rawTextContent(Text $component): string
     return $content instanceof Closure ? $content() : (string) $content;
 }
 
-it('adds sidebar summaries and relation manager to the edited user', function (): void {
+it('adds the summary to the page of a user', function (): void {
     seedLoginAuditBridgeSettings();
     test()->actingAsAdmin();
 
@@ -100,12 +104,10 @@ it('adds sidebar summaries and relation manager to the edited user', function ()
     $context = UserSchemaContextData::forEdit($user, [], 'default');
 
     $sidebarComponents = $extender->extendSidebarComponents(Schema::make(), $context);
-    $relationManagers = $extender->extendRelationManagers($user, [], $context);
 
     expect($extender->supports($context))->toBeTrue()
         ->and($sidebarComponents)->toHaveCount(1)
-        ->and($sidebarComponents[0])->toBeInstanceOf(Section::class)
-        ->and($relationManagers)->toContain(LoginAuditsRelationManager::class);
+        ->and($sidebarComponents[0])->toBeInstanceOf(Section::class);
 
     /** @var Grid $summaryGrid */
     $summaryGrid = rawChildComponents($sidebarComponents[0])[0];
@@ -151,15 +153,26 @@ it('supports user editing even when an old install stored the bridge as off', fu
     expect($extender->supports($context))->toBeTrue();
 });
 
-it('does not duplicate the login audits relation manager', function (): void {
+it('opens the sign-ins of a user from the summary on their page, not from a tab', function (): void {
     seedLoginAuditBridgeSettings();
+    test()->actingAsAdmin();
 
-    $extender = resolve(LoginAuditUserSchemaExtender::class);
-    $user = makeLoginAuditBridgeUser();
-    $context = UserSchemaContextData::forEdit($user, [], 'default');
+    $user = auth()->user();
+    assert($user instanceof User);
+    LoginAudit::factory()->create([
+        'authenticatable_type' => $user->getMorphClass(),
+        'authenticatable_id' => $user->getKey(),
+        'login_at' => now()->subHour(),
+        'login_successful' => true,
+    ]);
 
-    expect($extender->extendRelationManagers($user, [LoginAuditsRelationManager::class], $context))
-        ->toBe([LoginAuditsRelationManager::class]);
+    $page = Livewire::test(EditUser::class, ['record' => $user->getKey()]);
+    $screen = $page->instance();
+    assert($screen instanceof EditUser);
+    expect($screen->getRelationManagers())->not->toContain(LoginAuditsRelationManager::class);
+
+    $page->mountAction(TestAction::make('loginHistory')->schemaComponent('loginAuditSecurity'))
+        ->assertMountedActionModalSeeHtml('fi-resource-relation-manager');
 });
 
 it('relation manager uses the authentications relationship when available', function (): void {

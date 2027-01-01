@@ -16,7 +16,7 @@ return [
     'activity_update_grace_seconds' => 'Activity Update Throttle',
     'activity_update_grace_seconds_helper' => 'Minimum number of seconds between last-seen writes for the same session. Use 0 to update every tracked request.',
     'advanced' => 'Advanced',
-    'alert_body' => 'Audit row #:id from :ip at :time needs review.',
+    'alert_body' => 'Account: :person. Device: :device. Time: :time.',
     'alert_failed_login_title' => 'Failed login recorded',
     'alert_failed_logins' => 'Alert on Failed Logins',
     'alert_failed_logins_helper' => 'Sends Capell admin alerts and vendor failed-login notifications for failed authentication attempts.',

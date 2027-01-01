@@ -204,6 +204,11 @@
         ],
         "screenshots": [
             {
+                "path": "docs/screenshots/login-audit-close-up.webp",
+                "alt": "Sign-in list with one failed attempt between two successful ones, with the time, device and place.",
+                "caption": "Each sign-in shows whether it worked, when, from where and on what device."
+            },
+            {
                 "path": "docs/assets/marketplace/extension-card.jpg",
                 "alt": "Marketplace card titled Login Audit with two empty Authentication Logs screens beside the words Attempt, Session and Retain.",
                 "caption": "The Marketplace card for Login Audit, which records admin sign-ins and failed attempts."

@@ -48,7 +48,7 @@ it('renders a missing-authenticatable row without linking to a user', function (
     $column->record($audit);
 
     expect($column->getState())->toBe(__('capell-admin::generic.missing'))
-        ->and($column->getUrl())->toBe('')
+        ->and($column->getUrl())->toBeNull()
         ->and($column->getColor($column->getState()))->toBe('danger')
         ->and($table->getRecordClasses($audit))->toBe(['table-row-warning']);
 });

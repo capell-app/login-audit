@@ -27,6 +27,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Override;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -330,9 +331,9 @@ class LoginAuditsTable implements TableConfigurator
             return null;
         }
 
-        return route(
-            'filament.' . $panel->getId() . '.resources.' . Str::plural(Str::lower(class_basename($authenticatable::class))) . '.edit',
-            ['record' => $authenticatable->getKey()],
-        );
+        $name = 'filament.' . $panel->getId() . '.resources.' . Str::plural(Str::lower(class_basename($authenticatable::class))) . '.edit';
+
+        // An account of another kind, such as a shop customer, has no screen in the admin to link to.
+        return Route::has($name) ? route($name, ['record' => $authenticatable->getKey()]) : null;
     }
 }

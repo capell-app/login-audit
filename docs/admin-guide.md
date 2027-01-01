@@ -9,7 +9,7 @@ This guide is for owners and operators who watch sign-in activity. Login Audit r
 1. In the admin sidebar, open the **Users** group.
 2. Click **Access Logs**.
 3. The list shows the **Access status** (Successful or Failed), the user, the sign-in time, the device or browser, whether the **Session** is still Active or has Ended, and any **Suspicious** finding recorded for that attempt.
-4. Successful sign-ins and failed attempts for existing accounts appear. Attempts for unknown identifiers appear without a user; only a keyed hash of the typed identifier is kept.
+4. Successful sign-ins and failed attempts for existing accounts appear. A wrong second code, and a try that was stopped because there were too many, are not recorded. Attempts for unknown identifiers appear without a user; only a keyed hash of the typed identifier is kept.
 5. Click **Inspect** on a row to see the full detail: the complete IP fingerprint with a copy button, the user agent, the location, the trusted-device state, last activity and logout times, and the reasons the row was flagged as suspicious. The **IP fingerprint** is shortened in the list so it does not crowd out the information you read first.
 
 ![An administrator reviews successful and failed authentication events for the demo admin user.](screenshots/login-audits-admin-index.png)
@@ -72,7 +72,7 @@ For example, a threshold of 5 and a window of 60 minutes means the first four fa
 
 1. Open the suspicious-login notification. Detection runs only after the matching access-log record has committed, so the notified record is available for review.
 2. Go to **Users > Access Logs** and filter to failed logins and the time range shown in the notification.
-3. Find the notified record ID, click **Inspect**, then compare the surrounding records for that account, device, IP fingerprint, and location.
+3. Find the record of the person named in the notification, click **Inspect**, then compare the surrounding records for that account, device, IP fingerprint, and location.
 4. Contact the account owner to confirm the activity. If they do not recognise it, follow your incident process, such as resetting credentials and reviewing active sessions.
 5. Record the outcome outside Login Audit if your organisation requires an investigation log; this package supplies the authentication evidence but does not manage incident cases.
 

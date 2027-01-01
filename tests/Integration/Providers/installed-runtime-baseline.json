@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "3681eb133fa434a76c08f4dc45e1d27d5d7acb2e",
+                "commit": "28e93971764ece11ee3aac5a0733d1ccc6dc4e32",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "1da7013ad992cded00544b8722be8a4af0fc86acad1a95d9bc63a5e67da9e590",
-                    "Providers/LoginAuditServiceProvider.php": "2235db6682d897bc9cbd64739162732d73c3cf4e40e9e64dd5d70174bf3dfd12",
+                    "Providers/LoginAuditServiceProvider.php": "fbd7ebd6d71af2f6df4bcc418abc82cbee790e7a5e0912fbf176bf7f03198ee6",
                     "Providers/MigrationMetadataServiceProvider.php": "d998a11edafda2ce45e058bfe0044b0ff0d946efba3f4945c129b52e5710395a"
                 },
                 "configure": null
@@ -481,14 +481,21 @@
                                 "Capell\\Admin\\Data\\Notifications\\AdminNotificationGroupData",
                                 {
                                     "canReceive": null,
+                                    "channels": null,
+                                    "defaultChannels": [],
                                     "defaultRecipients": [
                                         "<package>/src/Providers/LoginAuditServiceProvider.php",
-                                        "Capell\\LoginAudit\\Providers\\LoginAuditServiceProvider():Illuminate\\Database\\Eloquent\\Collection bound=Capell\\LoginAudit\\Providers\\LoginAuditServiceProvider source=37131ae8ac2d21f35d5fc8e2d64be422",
+                                        "static Capell\\LoginAudit\\Providers\\LoginAuditServiceProvider():Illuminate\\Database\\Eloquent\\Collection source=3fc1b26f07877ef10600ae58ddae4a1c",
                                         []
                                     ],
                                     "description": "Security alerts for new devices, failed logins, and suspicious login audit rows.",
+                                    "frequency": null,
                                     "key": "login_audit_security_alerts",
-                                    "label": "Login Audit security alerts"
+                                    "label": "Login Audit security alerts",
+                                    "mustBeSent": false,
+                                    "namesThePerson": false,
+                                    "onlyByChoice": false,
+                                    "permission": null
                                 }
                             ]
                         }

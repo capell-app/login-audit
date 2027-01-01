@@ -6,8 +6,8 @@ namespace Capell\LoginAudit\Extenders;
 
 use Capell\Admin\Data\Schemas\UserSchemaContextData;
 use Capell\Admin\Support\Bridges\AbstractUserResourceBridge;
+use Capell\LoginAudit\Filament\Actions\LoginHistoryAction;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
-use Capell\LoginAudit\Filament\Resources\Users\RelationManagers\LoginAuditsRelationManager;
 use Capell\LoginAudit\Models\LoginAudit;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -27,7 +27,7 @@ final class LoginAuditUserSchemaExtender extends AbstractUserResourceBridge
             return [];
         }
 
-        // The counts come from the same audit rows as the relation manager, so they need the same permission.
+        // The counts come from the same audit rows as the history, so they need the same permission.
         if (! LoginAuditResource::canViewAny()) {
             return [];
         }
@@ -36,7 +36,9 @@ final class LoginAuditUserSchemaExtender extends AbstractUserResourceBridge
 
         return [
             Section::make(__('capell-login-audit::settings.security_access'))
+                ->key('loginAuditSecurity')
                 ->compact()
+                ->footerActions([LoginHistoryAction::make()])
                 ->schema([
                     Grid::make(2)
                         ->schema([
@@ -59,23 +61,6 @@ final class LoginAuditUserSchemaExtender extends AbstractUserResourceBridge
                                 ->count()),
                         ]),
                 ]),
-        ];
-    }
-
-    #[Override]
-    public function extendRelationManagers(Model $record, array $relationManagers, UserSchemaContextData $context): array
-    {
-        if (! $record->isRelation('authentications')) {
-            return $relationManagers;
-        }
-
-        if (in_array(LoginAuditsRelationManager::class, $relationManagers, true)) {
-            return $relationManagers;
-        }
-
-        return [
-            ...$relationManagers,
-            LoginAuditsRelationManager::class,
         ];
     }
 

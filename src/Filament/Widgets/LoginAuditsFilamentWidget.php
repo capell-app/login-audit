@@ -20,6 +20,7 @@ use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
@@ -103,7 +104,7 @@ final class LoginAuditsFilamentWidget extends BaseWidget implements CapellFilame
                 Stack::make([
                     TextColumn::make('authenticatable.name')
                         ->label(__('capell-admin::table.user_who_logged_in'))
-                        ->url(fn (LoginAudit $record): string => $this->getFilamentUrl($record))
+                        ->url(fn (LoginAudit $record): ?string => $this->getFilamentUrl($record))
                         ->color(fn (LoginAudit $record): ?string => $record->authenticatable === null ? 'danger' : null)
                         ->getStateUsing(
                             function (LoginAudit $record): string {
@@ -151,17 +152,16 @@ final class LoginAuditsFilamentWidget extends BaseWidget implements CapellFilame
         ];
     }
 
-    private function getFilamentUrl(LoginAudit $record): string
+    private function getFilamentUrl(LoginAudit $record): ?string
     {
         $panel = Filament::getCurrentOrDefaultPanel();
 
         if ($record->authenticatable === null || $panel === null) {
-            return '';
+            return null;
         }
 
-        return route(
-            'filament.' . $panel->getId() . '.resources.' . Str::plural(Str::lower(class_basename($record->authenticatable::class))) . '.edit',
-            ['record' => $record->authenticatable_id],
-        );
+        $name = 'filament.' . $panel->getId() . '.resources.' . Str::plural(Str::lower(class_basename($record->authenticatable::class))) . '.edit';
+
+        return Route::has($name) ? route($name, ['record' => $record->authenticatable_id]) : null;
     }
 }

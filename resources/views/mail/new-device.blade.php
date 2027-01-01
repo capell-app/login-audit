@@ -11,7 +11,6 @@
 
 > **{{ __('Account:') }}** {{ $account }}<br/>
 > **{{ __('Time:') }}** {{ $time }}<br/>
-> **{{ __('IP Address:') }}** {{ $ipAddress }}<br/>
 > **{{ __('Browser:') }}** {{ $browser }}<br/>
 @if ($location !== null)
 > **{{ __('Location:') }}** {{ $location }}

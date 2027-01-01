@@ -15,7 +15,7 @@ return [
     'activity_update_grace_seconds' => 'Drosselung der Aktivitätsaktualisierung',
     'activity_update_grace_seconds_helper' => 'Mindestanzahl an Sekunden zwischen Schreibvorgängen der letzten Aktivität für dieselbe Sitzung. Verwenden Sie 0, um bei jeder erfassten Anfrage zu aktualisieren.',
     'advanced' => 'Erweitert',
-    'alert_body' => 'Der Protokolleintrag Nr. :id von :ip um :time muss geprüft werden.',
+    'alert_body' => 'Konto: :person. Gerät: :device. Zeit: :time.',
     'alert_failed_login_title' => 'Fehlgeschlagene Anmeldung erfasst',
     'alert_failed_logins' => 'Bei fehlgeschlagenen Anmeldungen benachrichtigen',
     'alert_failed_logins_helper' => 'Sendet Capell-Admin-Benachrichtigungen und Vendor-Benachrichtigungen bei fehlgeschlagenen Anmeldungen für fehlgeschlagene Authentifizierungsversuche.',

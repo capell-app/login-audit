@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Listeners;
 
-use Capell\Core\Actions\Extensions\RunUnderPackageAdmissionAction;
 use Capell\LoginAudit\Actions\ResolveLoginDeviceAction;
 use Capell\LoginAudit\Models\LoginAudit;
-use Capell\LoginAudit\Providers\LoginAuditServiceProvider;
+use Capell\LoginAudit\Support\AuthenticationEventRecorder;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,7 +27,7 @@ class OtherDeviceLogoutListener extends BaseOtherDeviceLogoutListener
     #[Override]
     public function handle(OtherDeviceLogout $event): void
     {
-        RunUnderPackageAdmissionAction::run(LoginAuditServiceProvider::$packageName, function () use ($event): void {
+        AuthenticationEventRecorder::record(function () use ($event): void {
             if (! LoginAudit::tableIsAvailable()) {
                 return;
             }

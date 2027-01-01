@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+use Capell\LoginAudit\Actions\ProcessCreatedLoginAuditAction;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Rappasoft\LaravelAuthenticationLog\LaravelAuthenticationLogServiceProvider;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 beforeEach(function (): void {
     app()->register(LaravelAuthenticationLogServiceProvider::class);
@@ -76,4 +79,38 @@ it('records failed attempts for identifiers that do not match a user without an 
     expect($audit->authenticatable_id)->toBeNull()
         ->and($audit->identifier_hash)->toBe(LoginAudit::identifierHash('unknown@example.test'))
         ->and(json_encode($audit->getAttributes()))->not->toContain('unknown@example.test');
+});
+
+it('lets a person sign in when the message about their new device cannot be sent', function (): void {
+    // Catches: a mail server that refuses turning a sign-in into an error page.
+    Exceptions::fake();
+    $processor = Mockery::mock(new ProcessCreatedLoginAuditAction);
+    $processor->shouldReceive('handle')->andThrow(new TransportException('The mail server refused the message.'));
+    app()->instance(ProcessCreatedLoginAuditAction::class, $processor);
+
+    $user = User::factory()->create();
+    bindLoginAuditAuthEventRequest('198.51.100.45', 'New device browser');
+
+    Event::dispatch(new Login('web', $user, false));
+
+    expect(LoginAudit::query()->where('login_successful', true)->count())->toBe(1);
+    Exceptions::assertReported(TransportException::class);
+});
+
+it('lets a person sign in or see a wrong password when the attempt cannot be recorded', function (): void {
+    // Catches: a failing audit table standing between people and their accounts.
+    Exceptions::fake();
+    LoginAudit::creating(static function (): void {
+        throw new RuntimeException('The audit row cannot be written.');
+    });
+
+    $user = User::factory()->create();
+    bindLoginAuditAuthEventRequest('198.51.100.46', 'Any browser');
+
+    Event::dispatch(new Login('web', $user, false));
+    Event::dispatch(new Failed('web', $user, ['email' => $user->email]));
+    Event::dispatch(new Failed('web', null, ['email' => 'unknown@example.test']));
+
+    expect(LoginAudit::query()->count())->toBe(0);
+    Exceptions::assertReported(RuntimeException::class);
 });

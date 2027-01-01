@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Listeners;
 
-use Capell\Core\Actions\Extensions\RunUnderPackageAdmissionAction;
 use Capell\LoginAudit\Actions\RecordFailedLoginAction;
 use Capell\LoginAudit\Models\LoginAudit;
-use Capell\LoginAudit\Providers\LoginAuditServiceProvider;
+use Capell\LoginAudit\Support\AuthenticationEventRecorder;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Database\Eloquent\Model;
 use Override;
@@ -29,7 +28,7 @@ class FailedLoginListener extends BaseFailedLoginListener
     #[Override]
     public function handle(Failed $event): void
     {
-        RunUnderPackageAdmissionAction::run(LoginAuditServiceProvider::$packageName, function () use ($event): void {
+        AuthenticationEventRecorder::record(function () use ($event): void {
             if (! LoginAudit::tableIsAvailable()) {
                 return;
             }

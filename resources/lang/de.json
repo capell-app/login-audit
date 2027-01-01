@@ -1,0 +1,20 @@
+{
+    "A failed login to your account": "Fehlgeschlagene Anmeldung an Ihrem Konto",
+    "Account:": "Konto:",
+    "Browser:": "Browser:",
+    "If this was not you, please secure your account immediately by changing your password.": "Waren Sie das nicht, ändern Sie bitte sofort Ihr Passwort, um Ihr Konto zu schützen.",
+    "If this was you, you can ignore this alert. If you suspect any suspicious activity on your account, please change your password.": "Waren Sie das, müssen Sie nichts tun. Kommt Ihnen etwas verdächtig vor, ändern Sie bitte Ihr Passwort.",
+    "IP Address:": "IP-Adresse:",
+    "Location:": "Ort:",
+    "Multiple Failed Logins": "Mehrere fehlgeschlagene Anmeldungen",
+    "Rapid Location Change": "Schneller Ortswechsel",
+    "Suspicious activity detected on your :app account": "Verdächtige Aktivität in Ihrem Konto bei :app",
+    "Suspicious activity detected on your :app account: :activity": "Verdächtige Aktivität in Ihrem Konto bei :app: :activity",
+    "There has been a failed login attempt to your :app account.": "Bei Ihrem Konto bei :app ist eine Anmeldung fehlgeschlagen.",
+    "Time:": "Zeit:",
+    "Unknown City": "Unbekannte Stadt",
+    "Unknown State": "Unbekannte Region",
+    "Unusual Login Time": "Ungewöhnliche Anmeldezeit",
+    "We detected suspicious activity on your :app account.": "Wir haben verdächtige Aktivität in Ihrem Konto bei :app festgestellt.",
+    "Your :app account logged in from a new device.": "An Ihrem Konto bei :app hat sich ein neues Gerät angemeldet."
+}

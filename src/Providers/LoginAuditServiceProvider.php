@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Capell\LoginAudit\Providers;
 
+use Capell\Admin\Actions\Notifications\ResolveDefaultPackageOperationRecipientsAction;
 use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
 use Capell\Admin\Facades\CapellAdmin;
-use Capell\Admin\Support\Embedded\CapellPeople;
 use Capell\Admin\Support\Notifications\AdminNotificationGroupRegistry;
-use Capell\Admin\Support\SiteScope;
 use Capell\Core\Contracts\Security\SecurityInventoryContributor;
 use Capell\Core\Contracts\Security\SecurityWeaknessCheck;
-use Capell\Core\Enums\Install\InstallMode;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
@@ -37,7 +35,6 @@ use Capell\LoginAudit\Settings\LoginAuditSettings;
 use Capell\LoginAudit\Support\Privacy\LoginAuditPrivacyContributor;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -76,6 +73,7 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
                 '2026_11_14_000001_allow_actorless_login_audit_rows',
                 '2026_11_23_000001_add_hash_key_id_to_login_audit_table',
                 '2026_12_06_000001_shorten_prefixed_login_audit_index_names',
+                '2026_12_30_000010_index_the_columns_login_audit_looks_up',
             ]);
     }
 
@@ -204,39 +202,12 @@ final class LoginAuditServiceProvider extends AbstractPackageServiceProvider
                     key: SendLoginAuditAdminAlertAction::NOTIFICATION_GROUP,
                     label: (string) __('capell-login-audit::settings.alert_group_label'),
                     description: (string) __('capell-login-audit::settings.alert_group_description'),
-                    defaultRecipients: fn (): EloquentCollection => $this->defaultAlertRecipients(),
+                    defaultRecipients: static fn (): EloquentCollection => ResolveDefaultPackageOperationRecipientsAction::run(),
                 );
             });
         });
 
         return $this;
-    }
-
-    /**
-     * @return EloquentCollection<int, Model>
-     */
-    private function defaultAlertRecipients(): EloquentCollection
-    {
-        if (InstallMode::isEmbedded()) {
-            return CapellPeople::owners();
-        }
-
-        $userModel = config('auth.providers.users.model');
-
-        if (! is_string($userModel) || ! is_a($userModel, Model::class, true)) {
-            return new EloquentCollection;
-        }
-
-        return $userModel::query()
-            ->get()
-            ->filter(static function (Model $user): bool {
-                if (! $user instanceof Authenticatable) {
-                    return false;
-                }
-
-                return SiteScope::isGlobalActor($user);
-            })
-            ->values();
     }
 
     private function registerProtectedTables(): self

@@ -44,7 +44,13 @@ class NewDeviceNotification extends NewDevice
             : collect();
 
         if (! $notifiable instanceof User || $sites->isEmpty()) {
-            return parent::toMail($notifiable);
+            $mail = parent::toMail($notifiable);
+
+            if ($mail instanceof MailMessage) {
+                $mail->viewData['browser'] = $this->asWritten($this->authenticationLog->getAttribute('user_agent'));
+            }
+
+            return $mail;
         }
 
         $domain = $sites->map(static fn (Site $site): ?SiteDomain => $site->defaultDomain)->first(static fn (?SiteDomain $domain): bool => $domain instanceof SiteDomain);
@@ -60,7 +66,6 @@ class NewDeviceNotification extends NewDevice
                 'intro' => $this->lineNaming('Your :app account logged in from a new device.', ['app' => $siteName]),
                 'account' => $this->asWritten($notifiable->getAttribute('email')),
                 'time' => $this->authenticationLog->login_at?->toDateTimeString(),
-                'ipAddress' => $this->authenticationLog->ip_address,
                 'browser' => $this->asWritten($this->authenticationLog->getAttribute('user_agent')),
                 'location' => $this->location(),
             ]);

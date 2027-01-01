@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Capell\LoginAudit\Actions;
 
 use Capell\Admin\Actions\Notifications\ResolveAdminNotificationRecipientsAction;
+use Capell\Admin\Support\Users\AccountEmail;
+use Capell\LoginAudit\Data\LoginAuditEventData;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Models\LoginAudit;
 use Filament\Actions\Action;
@@ -13,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Traits\Localizable;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
@@ -24,6 +27,7 @@ final class SendLoginAuditAdminAlertAction
 {
     use AsFake;
     use AsObject;
+    use Localizable;
 
     public const string NOTIFICATION_GROUP = 'login_audit_security_alerts';
 
@@ -36,7 +40,11 @@ final class SendLoginAuditAdminAlertAction
                 continue;
             }
 
-            $this->sendFilamentNotification($loginAudit, $alertType, $recipient);
+            // Each administrator reads it in their own language, not in that of the person who signed in.
+            $this->withLocale(
+                AccountEmail::locale($recipient),
+                fn () => $this->sendFilamentNotification($loginAudit, $alertType, $recipient),
+            );
         }
     }
 
@@ -58,11 +66,12 @@ final class SendLoginAuditAdminAlertAction
             ]);
 
         try {
-            $notification->broadcast($recipient);
-
+            // Kept first: a live update that cannot be delivered must not lose the alert itself.
             if (Schema::hasTable('notifications')) {
                 $notification->sendToDatabase($recipient);
             }
+
+            $notification->broadcast($recipient);
         } catch (Throwable $throwable) {
             report($throwable);
         }
@@ -80,18 +89,15 @@ final class SendLoginAuditAdminAlertAction
 
     private function body(LoginAudit $loginAudit): string
     {
+        $event = LoginAuditEventData::fromRecord($loginAudit);
+        // Filament prints this as HTML, and people choose their own name.
         $value = __('capell-login-audit::settings.alert_body', [
-            'id' => $this->replacementValue($loginAudit->getKey()),
-            'ip' => $loginAudit->ip_address_hash ?: $this->translation('capell-admin::generic.missing'),
-            'time' => $loginAudit->login_at?->toIso8601String() ?? $this->translation('capell-admin::generic.missing'),
+            'person' => e($event->userLabel()),
+            'device' => e($event->deviceLabelOrMissing()),
+            'time' => $event->occurredAt?->isoFormat('LLL') ?? $this->translation('capell-admin::generic.missing'),
         ]);
 
         return is_string($value) ? $value : '';
-    }
-
-    private function replacementValue(mixed $value): bool|float|int|string|null
-    {
-        return is_scalar($value) || $value === null ? $value : null;
     }
 
     private function stringValue(mixed $value): string

@@ -49,6 +49,7 @@ Authentication events record exact audit rows; an after-commit observer delegate
 - User edit access summary (admin).
 - User authentication logs relation manager (admin).
 - Authentication logs admin index with admin sidebar menu open (admin).
+- Close-up of the sign-in list (admin).
 
 ## Install Impact
 

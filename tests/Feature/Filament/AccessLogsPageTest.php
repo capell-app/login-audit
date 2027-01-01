@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Models\LoginAudit;
+use Capell\LoginAudit\Tests\Fixtures\Autoload\LoginAuditPlainUser;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Filament\Actions\ActionGroup;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Livewire\Livewire;
 use Tapp\FilamentAuthenticationLog\Resources\AuthenticationLogResource\Pages\ListAuthenticationLogs;
 
@@ -58,3 +60,24 @@ it('sorts access logs by the name of the person', function (string $direction, a
     'A to Z' => ['asc', ['Anna', 'Berta', 'Carl']],
     'Z to A' => ['desc', ['Carl', 'Berta', 'Anna']],
 ]);
+
+it('lists the sign-in of an account that has no screen in the admin', function (): void {
+    // Catches: one sign-in by another kind of account, such as a shop customer, making the whole list a server error.
+    $this->actingAsAdmin();
+    Relation::morphMap(['login_audit_plain_user' => LoginAuditPlainUser::class]);
+
+    $customer = LoginAuditPlainUser::query()->create([
+        'name' => 'Greta Customer',
+        'email' => 'greta@example.test',
+        'password' => 'secret',
+    ]);
+    $log = LoginAudit::factory()->createOne([
+        'authenticatable_type' => $customer->getMorphClass(),
+        'authenticatable_id' => $customer->getKey(),
+    ]);
+
+    Livewire::test(ListAuthenticationLogs::class)
+        ->assertSuccessful()
+        ->assertCanSeeTableRecords([$log])
+        ->assertSeeText('Greta Customer');
+});

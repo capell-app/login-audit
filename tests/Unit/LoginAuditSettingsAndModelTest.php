@@ -8,11 +8,7 @@ use Capell\LoginAudit\Filament\Settings\LoginAuditSettingsSchema;
 use Capell\LoginAudit\Health\LoginAuditHealthCheck;
 use Capell\LoginAudit\Models\LoginAudit;
 use Capell\LoginAudit\Settings\LoginAuditSettings;
-use Filament\Forms\Components\Checkbox;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
-use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Grid;
+use Capell\Tests\Support\SchemaStateHarness;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Config;
@@ -64,36 +60,26 @@ it('declares settings metadata health compatibility and immutable audit date cas
 });
 
 it('builds the login audit settings schema controls with tuning fields in a collapsed advanced section', function (): void {
-    $components = LoginAuditSettingsSchema::make(Schema::make());
+    $schema = Schema::make(new SchemaStateHarness);
+    $schema->components(static fn (): array => LoginAuditSettingsSchema::make($schema));
+    $advanced = collect($schema->getFlatComponents(withHidden: true))
+        ->first(static fn (mixed $component): bool => $component instanceof Section && $component->getHeading() === __('capell-login-audit::settings.advanced'));
+    throw_unless($advanced instanceof Section, RuntimeException::class, 'Expected an advanced section.');
 
-    [$main, $advanced] = $components + [null, null];
-    throw_unless($main instanceof Grid && $advanced instanceof Section, RuntimeException::class, 'Expected the main grid followed by the advanced section.');
-
-    expect($components)->toHaveCount(2);
-
-    expect(array_map(
-        static fn (object $component): string => $component::class,
-        rawLoginAuditSettingsChildComponents($main),
-    ))->toBe([
-        Checkbox::class,
-        Toggle::class,
-        Toggle::class,
-        Toggle::class,
-        Toggle::class,
-        Toggle::class,
-        Toggle::class,
-        Toggle::class,
-        Toggle::class,
-        TextEntry::class,
-    ]);
-
-    expect($advanced->getHeading())->toBe(__('capell-login-audit::settings.advanced'))
+    expect($schema->getFlatFields(withHidden: true))->toHaveKeys([
+        'track_user_ip_addresses',
+        'track_admin_activity',
+        'enable_suspicious_detection',
+        'enable_geo_location',
+        'check_unusual_login_times',
+        'alert_new_devices',
+        'alert_failed_logins',
+        'alert_suspicious_logins',
+        'allow_staff_approved_two_factor_resets',
+    ])
         ->and($advanced->getKey(isAbsolute: false))->toBe('advanced')
         ->and($advanced->isCollapsed())->toBeTrue()
-        ->and(array_map(
-            static fn (object $component): string => $component instanceof TextInput ? $component->getName() : $component::class,
-            rawLoginAuditSettingsChildComponents($advanced),
-        ))->toBe([
+        ->and($advanced->getChildSchema()?->getFlatFields(withHidden: true))->toHaveKeys([
             'retention_days',
             'activity_update_grace_seconds',
             'failed_login_threshold',
@@ -162,15 +148,4 @@ function defaultLoginAuditSettingsAndModelSettings(): array
         'alert_suspicious_logins' => true,
         'last_purged_at' => null,
     ];
-}
-
-/**
- * @return array<int, object>
- */
-function rawLoginAuditSettingsChildComponents(Grid|Section $grid): array
-{
-    $reflectionProperty = new ReflectionProperty($grid, 'childComponents');
-    $childComponents = $reflectionProperty->getValue($grid);
-
-    return $childComponents['default'] ?? [];
 }

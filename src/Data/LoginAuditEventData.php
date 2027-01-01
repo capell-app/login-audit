@@ -9,6 +9,7 @@ use Capell\LoginAudit\Enums\LoginAuditSessionState;
 use Capell\LoginAudit\Models\LoginAudit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Lang;
 use JsonException;
 use Spatie\LaravelData\Data;
 
@@ -164,7 +165,8 @@ final class LoginAuditEventData extends Data
                 continue;
             }
 
-            $message = self::stringOrNull($finding['message'] ?? null)
+            $message = self::findingText($finding)
+                ?? self::stringOrNull($finding['message'] ?? null)
                 ?? self::stringOrNull($finding['type'] ?? null);
 
             if ($message !== null) {
@@ -173,6 +175,34 @@ final class LoginAuditEventData extends Data
         }
 
         return $messages;
+    }
+
+    /**
+     * What was found, in the language of whoever reads it. The stored sentence is in the language of the sign-in.
+     *
+     * @param  array<array-key, mixed>  $finding
+     */
+    private static function findingText(array $finding): ?string
+    {
+        $type = $finding['type'] ?? null;
+        $key = is_string($type) ? 'capell-login-audit::detection.' . $type : null;
+        $numbers = array_filter([
+            'count' => $finding['count'] ?? null,
+            'minutes' => $finding['window_minutes'] ?? null,
+            'hour' => $finding['hour'] ?? null,
+        ], is_scalar(...));
+        $needed = match ($type) {
+            'multiple_failed_logins' => ['count', 'minutes'],
+            'unusual_login_time' => ['hour'],
+            default => [],
+        };
+
+        // A row from before a number was kept has only its sentence.
+        if ($key === null || ! Lang::has($key) || array_diff($needed, array_keys($numbers)) !== []) {
+            return null;
+        }
+
+        return self::stringOrNull(__($key, array_map(strval(...), $numbers)));
     }
 
     private static function location(LoginAudit $record): ?string

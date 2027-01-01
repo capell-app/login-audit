@@ -10,11 +10,12 @@ use Capell\LoginAudit\Filament\Resources\LoginAudits\LoginAuditResource;
 use Capell\LoginAudit\Filament\Resources\LoginAudits\Tables\LoginAuditsTable;
 use Capell\LoginAudit\Filament\Widgets\LoginAuditsFilamentWidget;
 use Capell\LoginAudit\Models\LoginAudit;
+use Capell\LoginAudit\Tests\Fixtures\Autoload\LoginAuditExportTable;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
 use Filament\Tables\Columns\TextColumn;
-use Illuminate\Support\HtmlString;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 
 uses(CreatesAdminUser::class);
@@ -41,23 +42,17 @@ function authenticationLogAuthenticatableColumn(): TextColumn
 }
 
 it('renders authenticatable names as safe text instead of raw html', function (): void {
-    $user = User::factory()->create([
-        'name' => 'Ben Johnson',
-    ]);
+    test()->actingAsAdmin();
+    $user = User::factory()->create(['name' => '<b>Ben</b> Johnson']);
 
-    $authenticationLog = LoginAudit::factory()->create([
+    LoginAudit::factory()->create([
         'authenticatable_type' => $user->getMorphClass(),
         'authenticatable_id' => $user->getKey(),
     ]);
-    $authenticationLog->setRelation('authenticatable', $user);
 
-    $column = authenticationLogAuthenticatableColumn()->record($authenticationLog);
-    $formattedState = $column->formatState($column->getState());
-
-    expect($formattedState)
-        ->toBe('Ben Johnson')
-        ->toBeString()
-        ->not->toBeInstanceOf(HtmlString::class);
+    Livewire::test(LoginAuditExportTable::class)
+        ->assertSeeHtml('&lt;b&gt;Ben&lt;/b&gt; Johnson')
+        ->assertDontSeeHtml('<b>Ben</b> Johnson');
 });
 
 it('configures the vendor authentication log table to display user names', function (): void {

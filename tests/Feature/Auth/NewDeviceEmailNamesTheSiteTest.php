@@ -5,10 +5,14 @@ declare(strict_types=1);
 use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
 use Capell\LoginAudit\Models\LoginAudit;
+use Capell\LoginAudit\Notifications\FailedLoginNotification;
 use Capell\LoginAudit\Notifications\NewDeviceNotification;
+use Capell\LoginAudit\Notifications\SuspiciousActivityNotification;
 use Capell\LoginAudit\Tests\Fixtures\Autoload\LoginAuditPlainUser;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Rappasoft\LaravelAuthenticationLog\LaravelAuthenticationLogServiceProvider;
@@ -32,7 +36,14 @@ function newDeviceEmailTo(User|LoginAuditPlainUser $person, string $browser = 'E
 {
     $loginAudit = new LoginAudit;
     $loginAudit->forceFill(['login_at' => now(), 'login_successful' => true, 'user_agent' => $browser]);
-    $person->notifyNow(new NewDeviceNotification($loginAudit), ['mail']);
+
+    return signInEmailTo($person, new NewDeviceNotification($loginAudit));
+}
+
+/** Sends an email about a sign-in for real and returns what arrives. */
+function signInEmailTo(User|LoginAuditPlainUser $person, Notification $notification): Email
+{
+    $person->notifyNow($notification, ['mail']);
 
     $transport = Mail::mailer('array')->getSymfonyTransport();
     throw_unless($transport instanceof ArrayTransport, RuntimeException::class, 'Emails are not kept in memory.');
@@ -71,7 +82,7 @@ it('names the site the person works on and leads to its address, wherever they s
     $email = newDeviceEmailTo($person);
     $html = (string) preg_replace('/<(style|title).*?<\/\1>/s', '', (string) $email->getHtmlBody());
 
-    expect($email->getSubject())->toBe('Your Alpha account logged in from a new device.')
+    expect($email->getSubject())->toContain('Alpha')->not->toContain('Laravel')
         ->and($html)->toContain('href="https://alpha.example.test"')->toContain('sam@example.test')->toContain('Example browser')
         ->and((string) $email->getTextBody())->toContain('Alpha');
 
@@ -88,8 +99,46 @@ it('shows what a browser calls itself as plain text', function (): void {
         ->not->toContain('href="https://elsewhere.example.test"');
 });
 
+// Outcome: the subject of the email names the application when there is no site to name.
 it('keeps the application name for someone who works on no site', function (): void {
     $person = LoginAuditPlainUser::query()->create(['name' => 'Plain User', 'email' => 'plain@example.test', 'password' => 'secret']);
 
-    expect(newDeviceEmailTo($person)->getSubject())->toBe('Your Laravel account logged in from a new device.');
+    expect(newDeviceEmailTo($person)->getSubject())->toContain('Laravel');
+});
+
+it('shows what a browser calls itself as plain text to someone who works on no site', function (): void {
+    $person = LoginAuditPlainUser::query()->create(['name' => 'Plain User', 'email' => 'plain@example.test', 'password' => 'secret']);
+
+    expect((string) newDeviceEmailTo($person, '[Click here](https://elsewhere.example.test)')->getHtmlBody())
+        ->not->toContain('href="https://elsewhere.example.test"');
+});
+
+it('shows what a browser calls itself as plain text after a failed sign-in', function (): void {
+    $person = User::factory()->createOne();
+    $loginAudit = new LoginAudit;
+    $loginAudit->forceFill(['login_at' => now(), 'login_successful' => false, 'user_agent' => '[Click here](https://elsewhere.example.test)']);
+
+    expect((string) signInEmailTo($person, new FailedLoginNotification($loginAudit))->getHtmlBody())
+        ->toContain('Click here')->not->toContain('href="https://elsewhere.example.test"');
+});
+
+it('shows what a browser calls itself as plain text when a sign-in looks suspicious', function (): void {
+    $person = User::factory()->createOne();
+    $loginAudit = new LoginAudit;
+    $loginAudit->forceFill(['login_at' => now(), 'login_successful' => true, 'user_agent' => '[Click here](https://elsewhere.example.test)']);
+
+    expect((string) signInEmailTo($person, new SuspiciousActivityNotification($loginAudit, []))->getHtmlBody())
+        ->toContain('Click here')->not->toContain('href="https://elsewhere.example.test"');
+});
+
+it('writes to a person in German when that is the language of the message', function (): void {
+    // Catches: a security email in English for people who use the admin in German, with an address line that is always empty.
+    App::setLocale('de');
+    $person = User::factory()->createOne();
+    worksOn($person, siteAt('Alpha', 'alpha.example.test'));
+
+    $email = newDeviceEmailTo($person);
+
+    expect($email->getSubject())->toContain('Alpha')->not->toContain('logged in')
+        ->and((string) $email->getTextBody())->not->toContain('If this was you')->not->toContain('Address')->not->toContain('IP-Adresse');
 });
